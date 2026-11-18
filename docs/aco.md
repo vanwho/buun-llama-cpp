@@ -193,8 +193,9 @@ Verify the no-paging path, partial pages, graph reuse after a map change, and
 checkpoint/rollback with speculation on and off. Hybrid models also need
 recurrent state to advance and rewind with the selected query.
 
-Flash Next mixes dense attention and Qwen Sparse Attention in `qwen4exp`.
-Its `llama_memory_hybrid_idx` owns auxiliary index state. A future sparse route
+The `qwen4exp` implementation has dense and sparse attention paths. Flash Next
+uses Qwen Sparse Attention, with auxiliary index state owned by
+`llama_memory_hybrid_idx`. A future sparse route
 should take candidates from the native indexer, preserve absolute position and
 causal visibility, and resolve candidate rows through the published map. The
 per-layer sparse gathers and any retained position/index state must move or
