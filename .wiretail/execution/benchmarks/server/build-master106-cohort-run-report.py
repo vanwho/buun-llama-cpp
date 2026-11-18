@@ -7,7 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 GEOMETRIES = [(77824, None), (8192, 6144), (16384, 14336),
               (32768, 30000), (65536, 61440), (131072, 126976)]
 GPU_CONTEXTS = {77824, 8192, 16384, 32768, 65536}

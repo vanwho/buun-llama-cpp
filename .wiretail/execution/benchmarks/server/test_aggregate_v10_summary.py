@@ -14,7 +14,7 @@ spec.loader.exec_module(summary)
 class SummaryValidationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        root = HERE.parents[2] / ".wiretail/execution/evidence"
+        root = HERE.parents[3] / ".wiretail/execution/evidence"
         cls.small = json.loads((root / "v10-51-02/V10_SMALL.json").read_text())
 
     def test_current_bundle_is_accepted(self):
@@ -46,7 +46,7 @@ class SummaryValidationTests(unittest.TestCase):
         self.assertIsNone(ratios["1"]["selective-v2_over_cpu-main"])
 
     def test_phase59_keeps_all_boundaries_and_row_statuses(self):
-        root = HERE.parents[2] / ".wiretail/execution/evidence"
+        root = HERE.parents[3] / ".wiretail/execution/evidence"
         built, paths = summary.build_phase59(root)
         self.assertEqual("59-03", built["task"])
         self.assertEqual("measured", built["geometry"]["matched_8K"]["status"])

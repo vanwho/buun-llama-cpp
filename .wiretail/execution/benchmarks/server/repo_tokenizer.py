@@ -14,7 +14,7 @@ import tempfile
 from typing import Any, Sequence
 
 
-DEFAULT_HELPER = Path(__file__).resolve().parents[3] / ".wiretail/build/repo-tokenizer/repo_tokenizer"
+DEFAULT_HELPER = Path(__file__).resolve().parents[4] / ".wiretail/build/repo-tokenizer/repo_tokenizer"
 DEFAULT_RUNTIME = Path("/srv/ai/paged-kv/builds/aco-packed-repair-1d74e9a31/bin")
 DEFAULT_MODEL = Path("/srv/ai/models/text/current.gguf")
 SOURCE_FILE = Path(__file__).with_name("repo_tokenizer.cpp")
@@ -22,7 +22,7 @@ SOURCE_FILE = Path(__file__).with_name("repo_tokenizer.cpp")
 
 def _build_helper(target: Path, library_dir: Path) -> None:
     """Build only this small helper; never invoke the project's core build."""
-    root = Path(__file__).resolve().parents[3]
+    root = Path(__file__).resolve().parents[4]
     target.parent.mkdir(parents=True, exist_ok=True)
     lock_path = target.parent / "build.lock"
     with lock_path.open("a+b") as lock:

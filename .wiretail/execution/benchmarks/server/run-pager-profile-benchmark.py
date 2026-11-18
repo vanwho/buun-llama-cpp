@@ -730,7 +730,7 @@ def _build_id(path: pathlib.Path) -> str | None:
 
 def _source_root() -> pathlib.Path:
     """Return the checkout containing this adapter, without trusting cwd."""
-    return pathlib.Path(__file__).resolve().parents[3]
+    return pathlib.Path(__file__).resolve().parents[4]
 
 
 def _git_source_fingerprint() -> dict[str, object]:

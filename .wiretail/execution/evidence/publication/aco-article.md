@@ -86,7 +86,7 @@ When ranking chooses a cold page, ACO locates its host-backed KV and schedules a
 
 In the other direction, eviction chooses pages whose contents are safely backed in RAM and whose GPU users have finished. Protected instructions, selected history and active write pages are excluded from ordinary victims. New input can occupy recycled slots while older completed pages remain retrievable from RAM.
 
-**The data movement itself is small enough to be measured in milliseconds.** In a measured source-file recall run, a batch of eight complete page bundles transferred **33 MiB**, with about **5.1 ms recorded in the page-transfer component**. Ranking and question evaluation are additional turn-setup work. The important scheduling decision is that historical selection is settled at the turn boundary and frozen through generation, including MTP verification. Cold-page ranking is not repeated for every generated token. [File-recall measurement](https://github.com/vanwho/buun-llama-cpp/blob/plan/attention-aware-kv-paging/.wiretail/execution/evidence/NATURAL_FILE_PROMOTION_20261104.md).
+**The data movement itself is small enough to be measured in milliseconds.** In a measured source-file recall run, a batch of eight complete page bundles transferred **33 MiB**, with about **5.1 ms recorded in the page-transfer component**. Ranking and question evaluation are additional turn-setup work. The important scheduling decision is that historical selection is settled at the turn boundary and frozen through generation, including MTP verification. Cold-page ranking is not repeated for every generated token. [File-recall measurement](../NATURAL_FILE_PROMOTION_20261104.md).
 
 Generated output has its own rolling window. Older completed output pages can be sealed and recycled as a long answer advances. With 64K hot context, the automatic window is **16K tokens**; a client's 24K output ceiling does not reserve 24K of VRAM or take that much history out of attention for a short reply. A protected instruction page can remain resident while later output pages continue cycling through the remaining slots.
 
@@ -118,11 +118,11 @@ Those consistency rules preserve the benefit of speculation while pages move. In
 
 The same behavior is visible during ordinary agent work. At **163,744 occupied tokens**, a live request selected **logical page 266**, covering token positions **68,096–68,351**, while processing a query at position **162,366**. That page was cold and backed by system RAM.
 
-The recorded chain shows the selector ranking it **#1**, authenticating it, completing the host-to-GPU copy, publishing **GPU slot 40**, and recording its use in both the target and MTP continuation graphs. The transaction moved a **33 MiB bundle**. The turn generated **1,370 tokens at 68.41 tok/s**. [Live promotion and validation record](https://github.com/vanwho/buun-llama-cpp/blob/plan/attention-aware-kv-paging/.wiretail/execution/evidence/ACO_ARTICLE_20261111.json).
+The recorded chain shows the selector ranking it **#1**, authenticating it, completing the host-to-GPU copy, publishing **GPU slot 40**, and recording its use in both the target and MTP continuation graphs. The transaction moved a **33 MiB bundle**. The turn generated **1,370 tokens at 68.41 tok/s**. [Live promotion and validation record](../ACO_ARTICLE_20261111.json).
 
 The client continued using normal messages and tools; the page movement happened inside the server. That is the usability goal: retain a large working history, retrieve useful cold context as the conversation changes, and keep generation responsive after crossing the GPU hot-cache boundary.
 
-The implementation remains selective attention, with query-dependent page choices. The setup guide covers its paging, ranking, GPU attention and state-consistency paths. [ACO implementation and configuration](https://github.com/vanwho/buun-llama-cpp/blob/plan/attention-aware-kv-paging/docs/aco.md).
+The implementation remains selective attention, with query-dependent page choices. The setup guide covers its paging, ranking, GPU attention and state-consistency paths. [ACO implementation and configuration](../../../../docs/aco.md).
 
 ## GPU MTP also makes CPU offload faster
 
@@ -156,12 +156,12 @@ The benchmark uses batch/microbatch **1024 / 256**, one sequence, 16 CPU threads
 
 The GPU, ACO, and CPU comparisons use maximum measured decode speeds with reasoning off. The Prompt 1 reasoning graph compares all four reasoning settings using the same maximum-of-three measurement. The three prompts are the original Python sorted-list merge, mmap-versus-read explanation, and Bash directory watcher. Context is loaded from mapped repository chunks and retained for the prompt tests. The data files include the individual measured repetition rates and exact context positions. **1K means 1,024 tokens.**
 
-The accompanying graph pack includes the full curves for all three prompts, ACO with MTP on and off, all four reasoning modes for ACO Prompt 1, the CPU MTP-placement comparison, and the prefill curve. [Graphs and plotted data](https://github.com/vanwho/buun-llama-cpp/tree/plan/attention-aware-kv-paging/docs/aco-figures).
+The accompanying graph pack includes the full curves for all three prompts, ACO with MTP on and off, all four reasoning modes for ACO Prompt 1, the CPU MTP-placement comparison, and the prefill curve. [Graphs and plotted data](aco-figures/README.md).
 
 ## Open code
 
 ACO makes a larger working history practical on a 16GB desktop GPU while keeping code generation close to GPU speed. I am continuing the work toward larger contexts, including the 1M context goal.
 
-The branch, setup guide, and benchmark material are available publicly. [ACO source](https://github.com/vanwho/buun-llama-cpp/tree/plan/attention-aware-kv-paging) · [Setup guide](https://github.com/vanwho/buun-llama-cpp/blob/plan/attention-aware-kv-paging/docs/aco.md).
+The branch, setup guide, and benchmark material are available publicly. [ACO source](https://github.com/vanwho/buun-llama-cpp/tree/plan/attention-aware-kv-paging) · [Setup guide](../../../../docs/aco.md).
 
 This builds on Buun/spiritbuun's work and llama.cpp. Credit also goes to the Qwen team, Daniel Han, Unsloth AI, and the NVIDIA CUDA ecosystem. [Buun](https://github.com/spiritbuun/buun-llama-cpp) · [llama.cpp](https://github.com/ggml-org/llama.cpp) · [Daniel Han](https://www.linkedin.com/in/danielhanchen) · [Unsloth AI](https://www.linkedin.com/company/unsloth/) · [NVIDIA AI](https://www.linkedin.com/showcase/nvidia-ai/).

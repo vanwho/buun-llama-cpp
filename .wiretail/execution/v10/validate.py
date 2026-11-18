@@ -502,7 +502,7 @@ def check_93_11g_file_promotion(root: Path, receipt: dict) -> list[str]:
         if geometry.get(key) != expected_value:
             errors.append(f"93-11g geometry {key} must be {expected_value!r}")
     try:
-        manifest = json.loads((ROOT / "tools/server/bench/fixtures/pager-promotion/manifest.json").read_text())
+        manifest = json.loads((ROOT / ".wiretail/execution/benchmarks/server/fixtures/pager-promotion/manifest.json").read_text())
         expected = {item["id"]: item for item in manifest["files"]}
     except (OSError, ValueError, KeyError, TypeError):
         return errors + ["93-11g canonical fixture manifest is unavailable"]
@@ -533,7 +533,7 @@ def check_93_11g_file_promotion(root: Path, receipt: dict) -> list[str]:
         if fixture_hashes.get(fixture_id) != expected.get(fixture_id, {}).get("sha256"):
             errors.append(f"93-11g fixture hash mismatch for {fixture_id}")
             continue
-        fixture_path = ROOT / "tools/server/bench/fixtures/pager-promotion" / expected[fixture_id]["path"]
+        fixture_path = ROOT / ".wiretail/execution/benchmarks/server/fixtures/pager-promotion" / expected[fixture_id]["path"]
         try:
             actual_hash = hashlib.sha256(fixture_path.read_bytes()).hexdigest()
         except OSError:
@@ -559,7 +559,7 @@ def check_93_11g_file_promotion(root: Path, receipt: dict) -> list[str]:
         bodies = []
         for fixture_id in expected_appended[index]:
             entry = expected[fixture_id]
-            fixture_path = ROOT / "tools/server/bench/fixtures/pager-promotion" / entry["path"]
+            fixture_path = ROOT / ".wiretail/execution/benchmarks/server/fixtures/pager-promotion" / entry["path"]
             try:
                 body = fixture_path.read_text(encoding="utf-8")
             except (OSError, UnicodeError):
@@ -929,7 +929,7 @@ def check_93_12_paired_benchmark(root: Path, receipt: dict, state: dict | None =
         "prompt_2": "mmap_vs_read",
         "prompt_3": "bash_directory_watch",
     }
-    manifest_path = ROOT / "tools/server/bench/fixtures/pager-promotion/manifest.json"
+    manifest_path = ROOT / ".wiretail/execution/benchmarks/server/fixtures/pager-promotion/manifest.json"
     try:
         manifest = json.loads(manifest_path.read_text())
         fixture_map = {entry["id"]: entry for entry in manifest["files"]}

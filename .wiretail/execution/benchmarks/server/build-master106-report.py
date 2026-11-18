@@ -10,7 +10,7 @@ import statistics
 import subprocess
 from typing import Any
 
-ROOT = pathlib.Path(__file__).resolve().parents[3]
+ROOT = pathlib.Path(__file__).resolve().parents[4]
 RESULTS = pathlib.Path("/srv/ai/paged-kv/results/forward/106-master/106-01")
 EVIDENCE = ROOT / ".wiretail/execution/evidence"
 FREEZE_JSON = EVIDENCE / "MASTER106_FREEZE.json"

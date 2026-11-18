@@ -384,7 +384,7 @@ class SelectorStageTests(unittest.TestCase):
                                       raw_request=artifact, slot_snapshot=artifact, server_log=artifact)
                     category = {"prompt_1": "python_sorted_merge", "prompt_2": "mmap_vs_read",
                                 "prompt_3": "bash_directory_watch"}[prompt_id]
-                    manifest = json.loads((Path(__file__).parents[3] / "tools/server/bench/fixtures/pager-promotion/manifest.json").read_text())
+                    manifest = json.loads((Path(__file__).parents[3] / ".wiretail/execution/benchmarks/server/fixtures/pager-promotion/manifest.json").read_text())
                     fixtures = [x for x in manifest["files"] if x["category"] == category][:5]
                     prompt_rows[prompt_id] = {
                         "prompt_text": prompt_text, "prompt_sha256": prompt_sha,
@@ -681,7 +681,7 @@ class SelectorStageTests(unittest.TestCase):
 
     def two_topic_receipt(self, root):
         manifest = json.loads((validator.ROOT /
-            "tools/server/bench/fixtures/pager-promotion/manifest.json").read_text())
+            ".wiretail/execution/benchmarks/server/fixtures/pager-promotion/manifest.json").read_text())
         expected = {item["id"]: item for item in manifest["files"]}
         raw = root / "raw.json"
         raw.write_text("candidate-bound raw responses and page trace\n")
@@ -714,7 +714,7 @@ class SelectorStageTests(unittest.TestCase):
             bodies = []
             for fixture_id in ids:
                 entry = expected[fixture_id]
-                path = validator.ROOT / "tools/server/bench/fixtures/pager-promotion" / entry["path"]
+                path = validator.ROOT / ".wiretail/execution/benchmarks/server/fixtures/pager-promotion" / entry["path"]
                 bodies.append(f"Read the following file as context ({path.name}):\n--- BEGIN FILE CONTENT ---\n" +
                               path.read_text() + "--- END FILE CONTENT ---")
             user_contents.append(("\n\n".join(bodies) + "\n\n" if bodies else "") + questions[request_index])

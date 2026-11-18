@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 RELEASE = ROOT / ".wiretail/execution/evidence/GPU101_RELEASE.json"
 STATE = ROOT / ".wiretail/execution/WORK_STATE.json"
 ROUTES = ("selected", "pager_off_all_gpu", "cpu_main_kv_gpu_mtp")

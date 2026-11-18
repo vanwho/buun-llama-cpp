@@ -19,7 +19,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_PLAN = Path(__file__).with_name('COMPARISON_COMPLETION_20261104.json')
-MATRIX_FILE = ROOT / 'tools/server/bench/run-master-context-matrix.py'
+MATRIX_FILE = ROOT / '.wiretail/execution/benchmarks/server/run-master-context-matrix.py'
 SPEC = importlib.util.spec_from_file_location('planned_comparison_matrix', MATRIX_FILE)
 matrix = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = matrix
@@ -116,7 +116,7 @@ def run_one(plan, step, profile_index, attempt, full_decode):
         selections = {str(c): {m: [0, 1, 2] for m in matrix.MODES} for c in profile['targets']}
     save(run_root / 'checkpoint-selection.json', selections)
     save(run_root / 'planned-server-argv.json', argv)
-    command = [sys.executable, '-u', str(ROOT / 'tools/server/bench/run-context-matrix-cell.py'),
+    command = [sys.executable, '-u', str(ROOT / '.wiretail/execution/benchmarks/server/run-context-matrix-cell.py'),
         '--context-tokens', str(profile['context_tokens']), '--target-sequence', *map(str, profile['targets']),
         '--placement', step['placement'], '--mtp', step['mtp'], '--pager', profile['pager'],
         '--server-binary', build['path'], '--source-worktree', plan['source_worktree'],

@@ -13,7 +13,7 @@ import time
 import urllib.request
 
 REPO = pathlib.Path("/srv/repos/vanwho/buun-llama-cpp")
-BENCH = REPO / "tools/server/bench"
+BENCH = REPO / ".wiretail/execution/benchmarks/server"
 RAW_ROOT = pathlib.Path("/srv/ai/paged-kv/results/forward/107-cold-promotion-cost")
 SERVICE = "llama-server.service"
 ENDPOINT = "http://127.0.0.1:8080"

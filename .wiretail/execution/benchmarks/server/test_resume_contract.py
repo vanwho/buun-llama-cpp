@@ -477,7 +477,7 @@ class ResumeContractTests(unittest.TestCase):
         self.assertEqual("sse_chunk_timestamps", metrics["timing_basis"])
 
     def test_existing_receipt_envelopes_validate(self) -> None:
-        root = pathlib.Path(__file__).resolve().parents[3] / ".wiretail" / "execution" / "evidence"
+        root = pathlib.Path(__file__).resolve().parents[4] / ".wiretail" / "execution" / "evidence"
         for name in ("18-01_RUNTIME.json", "18-02_SIZING.json"):
             with self.subTest(name=name):
                 receipt = json.loads((root / name).read_text())

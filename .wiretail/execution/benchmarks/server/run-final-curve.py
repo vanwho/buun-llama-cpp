@@ -600,7 +600,7 @@ def _sha256_file(path: pathlib.Path) -> str:
 
 def _git(command: list[str]) -> str | None:
     try:
-        result = subprocess.run(["git", *command], cwd=HERE.parent.parent.parent,
+        result = subprocess.run(["git", *command], cwd=HERE.parents[3],
                                 capture_output=True, text=True, check=False)
     except OSError:
         return None
@@ -610,7 +610,7 @@ def _git(command: list[str]) -> str | None:
 
 def _source_diff_hash() -> str | None:
     try:
-        result = subprocess.run(["git", "diff", "--binary"], cwd=HERE.parent.parent.parent,
+        result = subprocess.run(["git", "diff", "--binary"], cwd=HERE.parents[3],
                                 capture_output=True, check=False)
     except OSError:
         return None

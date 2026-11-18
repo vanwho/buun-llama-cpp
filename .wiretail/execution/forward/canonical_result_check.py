@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-BENCH_TOOLS = Path(__file__).resolve().parents[3] / "tools/server/bench"
+BENCH_TOOLS = Path(__file__).resolve().parents[3] / ".wiretail/execution/benchmarks/server"
 if str(BENCH_TOOLS) not in sys.path:
     sys.path.insert(0, str(BENCH_TOOLS))
 

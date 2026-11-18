@@ -1,7 +1,7 @@
 # Focused natural cold-recall fixture
 
 These five small Python/Bash source fixtures are copied verbatim from the
-repository's `tools/server/bench/fixtures/pager-promotion` corpus. Their
+repository's `.wiretail/execution/benchmarks/server/fixtures/pager-promotion` corpus. Their
 SHA-256 values and the exact A1/B/A2 message sequence are frozen in
 `manifest.json`; the repository MIT license is included as `LICENSE`.
 
@@ -25,7 +25,7 @@ the local binary/model/key paths and alias), with diagnostic override
 environment variables unset:
 
 ```sh
-python3 tools/server/bench/release_evidence/run_natural_cold_recall.py \
+python3 .wiretail/execution/benchmarks/server/release_evidence/run_natural_cold_recall.py \
   --server-bin /path/to/llama-server --model /path/to/model.gguf \
   --model-alias release-model --api-key-file /path/to/api.key \
   --source-root . --output /path/to/results/natural-cold-recall \
@@ -58,7 +58,7 @@ After verifying that the service is idle and owns the managed port/GPU, run
 the single sequence into a fresh external results directory:
 
 ```sh
-python3 tools/server/bench/release_evidence/run_natural_cold_recall.py \
+python3 .wiretail/execution/benchmarks/server/release_evidence/run_natural_cold_recall.py \
   --server-bin /path/to/llama-server --model /path/to/model.gguf \
   --model-alias release-model --api-key-file /path/to/api.key \
   --source-root . --output /path/to/results/natural-cold-recall \

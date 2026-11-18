@@ -18,7 +18,7 @@ import time
 from typing import Any, Mapping, Sequence
 
 HERE = pathlib.Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
+ROOT = HERE.parents[3]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / ".wiretail/execution"))
 
@@ -156,17 +156,9 @@ def read_manifest() -> dict[str, Any]:
 
 def source_schedule() -> dict[str, Any]:
     files = repo_context.tracked_inventory(ROOT)
-    excluded = {
-        "tools/server/bench/fixtures/pager-promotion",
-        "tools/server/bench/pager_promotion.py",
-        "tools/server/bench/run-pager-promotion.py",
-        "tools/server/bench/run-natural-aba-promotion-cost.py",
-    }
-    eligible = [item for item in files if not any(
-        item.path == path or item.path.startswith(path + "/") for path in excluded)]
     excluded_facts = ("out = [0] * (len(left) + len(right))", "preallocated output position",
                       "out[write]", "merge_sorted_lists_03.py")
-    eligible = [item for item in eligible if not any(
+    eligible = [item for item in files if not any(
         fact.casefold() in item.text.casefold() for fact in excluded_facts)]
     chunks = repo_context.source_chunks(eligible)
     rows = [{"path": c.path, "sha256": c.sha256, "byte_length": c.byte_length,

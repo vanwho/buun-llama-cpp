@@ -9,8 +9,8 @@ paths, command lines, request bodies, credentials, and raw responses.
 The fixed-candidate protocol and [RESULTS.md](RESULTS.md) describe the earlier
 release-evidence cohort and remain useful for reproducing that cohort. They
 are not the current ACO 256K speed summary. For the completed MTP-on/off
-full-curve campaign, use the [current full curves](../../../../.wiretail/execution/evidence/ACO_FULL_CURVES_20261104.md)
-and [cell-wise historical bests](../../../../.wiretail/execution/evidence/ACO_BEST_RESULTS_20261104.md).
+full-curve campaign, use the [current full curves](../../../evidence/ACO_FULL_CURVES_20261104.md)
+and [cell-wise historical bests](../../../evidence/ACO_BEST_RESULTS_20261104.md).
 
 ## Protocol
 
@@ -102,7 +102,7 @@ values and unrecognized fields are never copied.
 Run it with:
 
 ```sh
-python3 tools/server/bench/release_evidence/export_public_results.py \
+python3 .wiretail/execution/benchmarks/server/release_evidence/export_public_results.py \
   --manifest /path/to/private-manifest.json \
   --output-dir /path/to/public-results
 ```
@@ -129,7 +129,7 @@ Example (replace the placeholders with local paths; the server must already
 be running with the exact argv printed by preflight):
 
 ```sh
-PKG=tools/server/bench/release_evidence
+PKG=.wiretail/execution/benchmarks/server/release_evidence
 COMMON="--server-bin /path/to/llama-server --model /path/to/model.gguf --model-alias release-model --api-key-file /path/to/api.key --slot-state /path/to/slot-state --source-root . --output /path/to/run --lock-file /path/to/ai-pager-benchmark.lock --context-tokens 8192 --occupied-tokens 6144 --hot-tokens 4096"
 mkdir -p /path/to/slot-state
 python3 "$PKG/run_release_matrix.py" --mode gpu-only $COMMON --preflight
@@ -174,7 +174,7 @@ fault; a partial curve must be reported as partial and cannot support a
 completed-256K claim.
 
 ```sh
-PKG=tools/server/bench/release_evidence
+PKG=.wiretail/execution/benchmarks/server/release_evidence
 COMMON="--mode aco --server-bin $SERVER_BIN --model $MODEL --model-alias release-model --api-key-file $API_KEY --slot-state $SLOT_STATE --source-root . --lock-file /path/to/ai-pager-benchmark.lock --context-tokens 262144 --occupied-tokens 258048 --hot-tokens 65536"
 python3 "$PKG/run_release_matrix.py" $COMMON --output /path/to/long-prefix.json --prepare-prefix
 python3 "$PKG/run_release_matrix.py" $COMMON --prefix-file /path/to/long-prefix.json --output /path/to/long-aco-run --run
@@ -203,7 +203,7 @@ warmup separately from the three append-only turns. Keep the base request,
 response, and output directory private.
 
 ```sh
-python3 tools/server/bench/release_evidence/run_long_append_history.py \
+python3 .wiretail/execution/benchmarks/server/release_evidence/run_long_append_history.py \
   --alias release-model --api-key-file /path/to/api.key \
   --base-request /path/to/private/last-completed-request.json \
   --base-response-sse /path/to/private/last-completed-response.sse \
@@ -217,7 +217,7 @@ optional server-reported token count of an intentionally stopped synthetic
 request; omit the option when no request was stopped mid-stream.
 
 ```sh
-python3 tools/server/bench/release_evidence/export_long_diagnostics.py \
+python3 .wiretail/execution/benchmarks/server/release_evidence/export_long_diagnostics.py \
   --long-records /path/to/private/long-run/records.jsonl \
   --append-records /path/to/private/append-history/records.jsonl \
   --output-dir /path/to/public-results

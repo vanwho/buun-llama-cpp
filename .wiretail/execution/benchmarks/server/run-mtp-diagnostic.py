@@ -47,8 +47,7 @@ from mtp_diagnostic import (
 )
 
 
-REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[3]
-PAGER_ADAPTER = REPOSITORY_ROOT / "tools/server/bench/run-pager-profile-benchmark.py"
+PAGER_ADAPTER = pathlib.Path(__file__).with_name("run-pager-profile-benchmark.py")
 MAX_REQUESTS_PER_RUNG = 3
 
 

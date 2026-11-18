@@ -18,7 +18,7 @@ import time
 from typing import Any
 
 HERE = pathlib.Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
+ROOT = HERE.parents[3]
 sys.path.insert(0, str(HERE))
 
 import repo_context  # noqa: E402

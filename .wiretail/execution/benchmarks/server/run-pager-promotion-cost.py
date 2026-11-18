@@ -19,7 +19,7 @@ import urllib.request
 from typing import Any, Mapping, Sequence
 
 HERE = pathlib.Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
+ROOT = HERE.parents[3]
 sys.path.insert(0, str(HERE))
 
 import repo_context  # noqa: E402
@@ -1635,7 +1635,7 @@ def _freeze_verified_candidate(output: pathlib.Path, managed: Mapping[str, Any])
     cmake_cache = binary.parents[1] / "CMakeCache.txt"
     compile_commands = binary.parents[1] / "compile_commands.json"
     source_files = ["tools/server/server-context.cpp", "src/llama-kv-cache.cpp",
-                    "tools/server/bench/run-pager-promotion-cost.py"]
+                    ".wiretail/execution/benchmarks/server/run-pager-promotion-cost.py"]
     source_hashes = {relative: sha256_file(ROOT / relative) for relative in source_files}
     value = {"schema": "aco107-freeze-v1", "task": "107-01",
         "candidate_path": str(binary), "candidate_sha256": artifacts[str(binary)],
@@ -1709,9 +1709,7 @@ def run_campaign_verified_cold107(args: argparse.Namespace) -> int:
         inventory = repo_context.tracked_inventory(ROOT)
         python_files = [item for item in inventory if item.path.endswith(".py")]
         by_path = {item.path: item for item in python_files}
-        fact_first = ["tools/server/tests/utils.py",
-                      "tools/server/bench/run-pager-soak.py",
-                      "tools/server/bench/pager_benchmark_contract.py"]
+        fact_first = ["tools/server/tests/utils.py"]
         a_files = [by_path[path] for path in fact_first if path in by_path]
         a_files.extend(item for item in python_files if item.path not in fact_first)
         a_paths = {item.path for item in a_files}

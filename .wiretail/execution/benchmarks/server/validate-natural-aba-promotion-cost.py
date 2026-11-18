@@ -13,7 +13,7 @@ import sys
 from typing import Any, Mapping
 
 HERE = pathlib.Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
+ROOT = HERE.parents[3]
 sys.path.insert(0, str(ROOT / ".wiretail/execution"))
 import result_eligibility  # noqa: E402
 

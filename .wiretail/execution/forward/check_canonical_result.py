@@ -11,7 +11,7 @@ import sys
 # This script shares a basename with the compatibility wrapper in this
 # directory. Prefer the portable implementation explicitly so importing it
 # cannot recurse through the wrapper.
-BENCH_TOOLS = Path(__file__).resolve().parents[3] / "tools/server/bench"
+BENCH_TOOLS = Path(__file__).resolve().parents[3] / ".wiretail/execution/benchmarks/server"
 if str(BENCH_TOOLS) not in sys.path:
     sys.path.insert(0, str(BENCH_TOOLS))
 

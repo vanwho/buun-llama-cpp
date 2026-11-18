@@ -17,7 +17,7 @@ import time
 from typing import Any, Mapping
 
 HERE = pathlib.Path(__file__).resolve().parent
-BENCHMARK_TEMPLATE = HERE.parents[2] / ".wiretail/execution/benchmarks/qwen38-shared-prefix.jinja"
+BENCHMARK_TEMPLATE = HERE.parents[3] / ".wiretail/execution/benchmarks/qwen38-shared-prefix.jinja"
 sys.path.insert(0, str(HERE))
 import repo_context  # noqa: E402
 import repo_prefill_map  # noqa: E402
@@ -41,7 +41,7 @@ QUESTION_WRAPPER_RESERVE_TOKENS = 128
 FINAL_CONTEXT_RESERVE_TOKENS = 1024
 # The selected, measured request size comes from the frozen multi-file map.
 # There is no implicit 4K/per-file fill policy.
-SOURCE_CHUNK_MAP = HERE.parents[2] / ".wiretail/execution/benchmarks/repo-prefill-map.json"
+SOURCE_CHUNK_MAP = HERE.parents[3] / ".wiretail/execution/benchmarks/repo-prefill-map.json"
 MODEL = "qwen38-fast-turbo4-mtp"
 SERVER_BIN = pathlib.Path(os.environ.get(
     "MASTER106_SERVER_BIN",

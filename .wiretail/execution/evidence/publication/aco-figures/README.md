@@ -29,7 +29,7 @@ Compact exports are available in [decode.csv](data/decode.csv), [prefill.csv](da
 Run the following command from the repository root.
 
 ```bash
-uv run --no-project --with matplotlib python3 docs/aco-figures/render.py
+uv run --no-project --with matplotlib python3 .wiretail/execution/evidence/publication/aco-figures/render.py
 ```
 
 The renderer reads the bundled data and produces PNG/SVG graphs and captions. The cover uses the previously approved image, with its [edit prompt](cover-image-prompt.txt) retained separately.

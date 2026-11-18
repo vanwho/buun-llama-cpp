@@ -131,6 +131,19 @@ completing, not merely recommend another action in prose.
 
 ## Local-only benchmark assets and tooling cleanup before upstream PR
 
+Use the [ACO benchmark tools](benchmarks/server/README.md), which include
+the runners, fixtures, and [release evidence](benchmarks/server/release_evidence/README.md).
+The [publication archive](evidence/publication/aco-article.md) contains the
+[figure pack](evidence/publication/aco-figures/README.md) and
+[October preview validation](evidence/publication/aco-validation.md).
+
+Historical evidence and frozen campaign manifests record the original
+`tools/server/bench/` and `docs/aco-*` paths. For an exact replay, use the
+recorded source revision. New runs use the relocated tools and a freshly
+generated manifest with their current paths and hashes.
+
+### Historical cleanup notes
+
 The phase-102 repo-context fixture and the local GPU101 release-validation
 helpers are intentionally kept in separate commits so they can be excluded
 cleanly from a later upstream code PR. These paths are campaign/test data or

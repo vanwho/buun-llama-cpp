@@ -19,7 +19,7 @@ import sys
 import time
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[2]
+REPO = HERE.parents[3]
 DEFAULT_PLAN = REPO / ".wiretail/execution/benchmarks/remaining-matrix.json"
 spec = importlib.util.spec_from_file_location("gap_cell", HERE / "run-context-matrix-cell.py")
 assert spec and spec.loader
