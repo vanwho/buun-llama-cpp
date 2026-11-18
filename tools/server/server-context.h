@@ -43,6 +43,7 @@ server_query_replay_transition_result server_query_replay_transition(
     const std::function<bool()> & restore,
     const std::function<bool()> & before_commit = {});
 
+#ifdef LLAMA_SERVER_QUERY_REPLAY_FIXTURE
 // Opt-in model-backed fixture seam. The callbacks execute real decode and
 // pager commit operations; this function owns the production checkpoint and
 // replay transition used by the server slot loop.
@@ -87,6 +88,8 @@ server_query_checkpoint_cancel_fixture_result server_query_checkpoint_cancel_for
     const std::function<bool()> & provisional_decode,
     const std::function<bool(bool &, uint64_t &)> & publish,
     const std::function<bool()> & recovery_decode);
+
+#endif
 
 enum class server_speculative_decode_terminal {
     success,

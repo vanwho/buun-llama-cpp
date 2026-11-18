@@ -2,9 +2,9 @@
 
 ACO is an experimental CUDA path for keeping a bounded target-model KV working
 set on the GPU while retaining sealed target pages in host memory. The default
-`--kv-pager off` path is unchanged. ACO is not a general replacement for dense
-attention, and `--kv-pager selective` is an approximation: pages outside the
-selected set do not contribute to that attention result.
+`--kv-pager off` setting uses the normal attention path. Selective attention
+is an approximation: pages outside the selected set do not contribute to that
+attention result.
 
 ## Architecture
 
@@ -37,12 +37,11 @@ evidence.
 
 ## Supported shape and limits
 
-The documented target geometry is Qwen3.8-family CUDA attention with 256-token
-pages, 16 full-attention layers, 4 KV heads, K/V width 256, and Turbo4 K/V
-(4.125 bits/value). A complete cross-layer target page is 4,325,376 encoded
-bytes (4.125 MiB). The current documented execution boundary is causal,
-batch-one CUDA attention. Do not infer support for Qwen3Next or other model
-families from this geometry.
+The validated Qwen3.8-27B configuration uses 256-token pages, 16 full-attention
+layers, four KV heads, K/V width 256, and Turbo4 K/V (4.125 bits/value). A
+complete cross-layer target page is 4,325,376 encoded bytes (4.125 MiB). The
+current execution boundary is causal CUDA attention with one sequence.
+Qwen3.8-Flash-Next (`qwen4exp`) and Qwen3Next are outside this boundary.
 
 Selective routing can differ from full-context dense output and needs
 model-and-prompt quality evaluation. It is not dense-equivalent. CUDA
@@ -172,46 +171,35 @@ trace is used for the all-hot certificate decision. The early path adds only
 its leading-block prepass, not a second full-model pass. Certificate storage is bounded by the hot-page
 capacity and uses host metadata; it does not copy K/V or allocate GPU buffers.
 
-## Measured results
+## Extending model and backend support
 
-The [ACO article](aco-article.md) presents the maximum-speed comparisons and
-current graphs. On an RTX 4080 with Qwen3.8-27B UD-IQ4_XS, ACO reached
-256K total context with 64K target hot KV, Turbo4 target and draft K/V,
-B/U=1024/256 and native MTP n-max=2.
+- `llama_kv_pager` owns logical page identities, residency and map versions.
+  `llama-kv-residency-transaction` owns transfer and publication ordering.
+  `llama_kv_cache` binds that map to the actual target layer tensors. Publish a
+  new map only after the relevant state has arrived, and invalidate it when the
+  owning sequence or page content changes.
+- `llama-kv-router-job` consumes query evidence and produces page candidates.
+  Model graphs own query capture and recurrent state. Keep model-specific probe
+  selection and checkpoint logic at that boundary so the pager stays independent
+  of the source of the candidates.
+- `llama-kv-attention-execution` describes the logical attention view. The graph
+  builds its physical view, and the backend checks the layout and executes the
+  kernel. The current direct CUDA route, encoded row copies, and key scoring
+  use the Buun Turbo4 representation.
 
-At the final filled checkpoint, C=261,121, maximum decode speeds with reasoning
-off were:
+To add a dense model, establish its layer geometry, cache ownership and replay
+semantics before enabling it in `llama_context::validate_kv_pager_capability`.
+Verify the no-paging path, partial pages, graph reuse after a map change, and
+checkpoint/rollback with speculation on and off. Hybrid models also need
+recurrent state to advance and rewind with the selected query.
 
-| Variant | Python merge | mmap versus read | Bash directory watcher |
-|---|---:|---:|---:|
-| MTP on | 61.23 tok/s | 46.46 tok/s | 54.29 tok/s |
-| MTP off | 37.59 tok/s | 37.59 tok/s | 37.47 tok/s |
-
-At the shared 250K filled checkpoint, ACO's maximum decode rates were
-8.47–8.89 times the CPU Q4_0 target-offload rates with MTP enabled and
-12.55–12.59 times the rates with MTP disabled. At small contexts, ACO reached
-102.48 tok/s on the Python prompt with MTP, compared with 102.46 tok/s for
-full GPU.
-
-The latest November 6 prefill runs used a fresh server per configuration and
-new repository-content appends in 8K increments. Both ACO curves completed
-32 appends through C=261,121. Their final append rates were:
-
-| Variant | Backend prefill | Net-new request-wall rate |
-|---|---:|---:|
-| MTP on | 614.39 tok/s | 602.92 tok/s |
-| MTP off | 802.51 tok/s | 783.04 tok/s |
-
-At approximately 128K context, the MTP-off ACO curve measured 849.79 tok/s
-versus 317.56 tok/s for the full-GPU curve. The plotted values are in the
-[publication data](aco-figures/README.md), with all retained points shown.
-
-The complete generation matrix covers three canonical prompts and four
-reasoning modes, with one 40-token warmup and three measured requests using
-a 400-token output budget per cell. The [publication CSVs](aco-figures/README.md)
-contain the plotted rates and recorded decode repeat values. Their
-[manifest](aco-figures/data/manifest.json) defines the metrics and records
-data and figure hashes.
+Flash Next mixes dense attention and Qwen Sparse Attention in `qwen4exp`.
+Its `llama_memory_hybrid_idx` owns auxiliary index state. A future sparse route
+should take candidates from the native indexer, preserve absolute position and
+causal visibility, and resolve candidate rows through the published map. The
+per-layer sparse gathers and any retained position/index state must move or
+invalidate consistently with target KV. Enabling the existing Qwen35 selector
+for that model would leave these contracts unimplemented.
 
 ## Build
 
@@ -228,7 +216,7 @@ cmake --build build-aco --target llama-server -j16
 ```
 
 The resulting executable is `build-aco/bin/llama-server`. Use a supported
-CUDA device and a Qwen3.8-family model with the documented KV geometry. The
+CUDA device and a Qwen3.8-27B GGUF with the documented KV geometry. The
 generic build command does not imply that every CUDA card can hold a particular
 model, hot set, or MTP allocation.
 
@@ -282,29 +270,15 @@ For API-key setup, choose a private file containing one key per line and pass
 its path through `--api-key-file`. Keep the server bound to `127.0.0.1` unless
 you have separately configured network access and authentication.
 
-## Evidence and comparisons
+## Validation
 
-Treat routing counters, residency snapshots, attention execution, quality, and
-latency as distinct measurements. The 2026-11-04 growing-conversation check
-found the source page host-backed and nonresident before recall, then
-authenticated, promoted, published, and used that page for the target and MTP
-verification. It returned a correct answer for that bounded case. Its
-first-token timing is not an isolated promotion surcharge: both the cold and
-hot turns promoted other pages. This is separate functional evidence from the
-full-curve speed matrix, not a general retrieval guarantee. Earlier invalidated
-107-01 measurements and the valid 105-21 observations remain historical and
-should not be blended into this cohort.
+The deterministic pager, residency, routing, attention and speculative state
+regressions live in `tests/`; the CUDA route is also covered by
+`test-cuda-fattn-paged-turbo4`. For a model-backed smoke, load a source fact,
+append unrelated content until its page becomes cold, and ask for the fact
+without adding it to the new turn. Record the actual host-to-device completion,
+map publication, target use and answer. These measure different parts of the
+route. For speed comparisons, report the occupied context and admitted hot
+pages alongside KV types, draft placement and the attention route.
 
-The older CPU-target F16 and Q4_0 controls remain separately identified in the
-[consolidated archive](../.wiretail/execution/evidence/PERFORMANCE_RESULTS_CONSOLIDATED_2026-10-23.md).
-Either compared with CUDA-target Turbo4 changes both placement and KV
-representation and cannot isolate the offloading effect. The November 4 curves
-remeasure ACO MTP on/off, not master controls; an empty-context master result
-does not establish overhead at a filled ACO frontier.
-Report the exact model, quantization, context, occupied
-tokens, hot-page count, KV types, native-MTP placement, device, and executed
-attention route with any comparison. Do not infer fully occupied context from
-an allocation or configuration that only started successfully.
-
-This implementation and documentation were developed with AI assistance and
-require human review before contribution.
+This implementation and documentation were developed with AI assistance.

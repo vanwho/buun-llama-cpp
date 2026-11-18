@@ -1203,9 +1203,8 @@ static bool server_has_cpu_dspark_backbone(const common_params & params) {
            params.speculative.draft.n_gpu_layers == 0;
 }
 
-// The checkpoint/carry coupling in this server task is for the Qwen3.8-27B
-// target, whose GGUF architecture is qwen35. Do not let an MTP primary
-// silently enter the path with a different recurrent or next-token layout.
+// ACO query replay currently supports MTP carry for the Qwen3.8-27B
+// target (GGUF architecture qwen35).
 static bool server_mtp_target_architecture_supported(
         const llama_model * model) noexcept {
     if (!model) {
@@ -2334,6 +2333,7 @@ struct server_query_checkpoint {
     }
 };
 
+#ifdef LLAMA_SERVER_QUERY_REPLAY_FIXTURE
 server_query_checkpoint_fixture_result server_query_checkpoint_replay_for_test(
         llama_context * target, llama_context * draft,
         common_speculative * speculative, llama_seq_id sequence_id,
@@ -2422,6 +2422,8 @@ server_query_checkpoint_cancel_fixture_result server_query_checkpoint_cancel_for
     }
     return result;
 }
+
+#endif
 
 struct server_slot {
     int id;
@@ -10294,8 +10296,9 @@ private:
         }
         common_speculative_mtp_context_params_apply(cparams, mtp_context, ctx_tgt);
         cparams.n_outputs_max = params_base.n_parallel;
-        if (!common_speculative_mtp_cache_types_valid(cparams.type_k, cparams.type_v)) {
-            SRV_ERR("%s: native MTP requires Turbo4 K/V; got type_k=%s type_v=%s\n",
+        const bool require_turbo4 = params_base.kv_pager.uses_paged_attention();
+        if (require_turbo4 && !common_speculative_mtp_cache_types_valid(cparams.type_k, cparams.type_v)) {
+            SRV_ERR("%s: paged attention requires Turbo4 MTP K/V; got type_k=%s type_v=%s\n",
                     __func__, ggml_type_name(cparams.type_k), ggml_type_name(cparams.type_v));
             return nullptr;
         }
@@ -10305,7 +10308,7 @@ private:
                 cparams.offload_kqv ? "true" : "false");
         llama_context * context = llama_init_from_model(model_tgt, cparams);
         if (context == nullptr || !common_speculative_mtp_log_residency(
-                context, cparams.type_k, cparams.type_v)) {
+                context, cparams.type_k, cparams.type_v, require_turbo4)) {
             if (context != nullptr) {
                 llama_free(context);
             }
@@ -11910,14 +11913,15 @@ private:
         ctx_tgt->set_kv_attention_native_mtp(
                 spec_mtp && !params_base.speculative.has_external_mtp_sidecar());
 
-        if (params_base.speculative.uses_mtp_as_primary_drafter() &&
+        if (params_base.kv_pager.uses_paged_attention() &&
+                params_base.speculative.uses_mtp_as_primary_drafter() &&
                 !server_mtp_target_architecture_supported(model_tgt)) {
             char architecture[64] = {};
             (void) llama_model_meta_val_str(
                 model_tgt, "general.architecture", architecture,
                 sizeof(architecture));
             SRV_ERR(
-                "MTP checkpoint/carry integration requires the Qwen3.8-27B "
+                "ACO MTP checkpoint/carry integration requires the Qwen3.8-27B "
                 "target architecture 'qwen35'; refusing '%s'\n",
                 architecture[0] ? architecture : "unknown");
             return false;
@@ -12276,8 +12280,9 @@ private:
                     return false;
                 }
                 common_speculative_mtp_context_params_apply(cparams, mtp_context, ctx_tgt);
-                if (!common_speculative_mtp_cache_types_valid(cparams.type_k, cparams.type_v)) {
-                    SRV_ERR("%s: native MTP requires Turbo4 K/V; got type_k=%s type_v=%s\n",
+                const bool require_turbo4 = params_base.kv_pager.uses_paged_attention();
+                if (require_turbo4 && !common_speculative_mtp_cache_types_valid(cparams.type_k, cparams.type_v)) {
+                    SRV_ERR("%s: paged attention requires Turbo4 MTP K/V; got type_k=%s type_v=%s\n",
                             __func__, ggml_type_name(cparams.type_k), ggml_type_name(cparams.type_v));
                     return false;
                 }
@@ -12287,7 +12292,7 @@ private:
                     return false;
                 }
                 if (!common_speculative_mtp_log_residency(
-                        ctx_dft.get(), cparams.type_k, cparams.type_v)) {
+                        ctx_dft.get(), cparams.type_k, cparams.type_v, require_turbo4)) {
                     ctx_dft.reset();
                     return false;
                 }
@@ -26191,6 +26196,9 @@ private:
             }
             slot.speculative_rollbacks++;
 
+            // Media chunks can occupy a different number of KV positions than
+            // entries in the token ledger. Roll back both contexts by position.
+            const llama_pos accepted_position = slot.prompt.tokens.pos_next();
             if (slot.has_draft_backup) {
                 const llama_seq_id seq_backup = slot.seq_id_backup;
                 const bool all_accepted = rollback_frontier.rejected_draft_tokens == 0;
@@ -26225,7 +26233,7 @@ private:
                             server_cache_transient_seq_rm_impl(mem, seq_backup, -1, -1);
                         const bool suffix_removed =
                             server_cache_transient_seq_rm_impl(
-                                mem, slot.id, slot.prompt.tokens.pos_next(), -1);
+                                mem, slot.id, accepted_position, -1);
                         if (!backup_removed || !suffix_removed) {
                             SLT_ERR(slot, "%s\n", "failed to commit accepted speculative target; resetting slot");
                             send_error(slot, "Compute error committing speculative tokens");
@@ -26314,7 +26322,7 @@ private:
                 slot.seq_id_backup = -1;
             } else if (!server_cache_transient_seq_rm_impl(
                            llama_get_memory(ctx_tgt), slot.id,
-                           llama_pos(rollback_frontier.rejected_suffix_begin),
+                           accepted_position,
                            -1)) {
                 // RS contexts own their rollback snapshot internally, so this is the
                 // only target-state rollback operation on the no-backup path. Refusal
@@ -26323,7 +26331,7 @@ private:
                 SLT_ERR(slot, "%s\n", "failed to roll back rejected speculative suffix; resetting slot");
                 send_error(slot, "Compute error rolling back speculative tokens");
                 slot.release();
-                    slot.mandatory_recovery_reset(
+                slot.mandatory_recovery_reset(
                     server_cache_destruction_reason::restore_failure);
                 return;
             } else if (native_mtp && rejected_suffix) {
@@ -26335,8 +26343,7 @@ private:
             }
 
             if (!common_speculative_rollback_dft(
-                    slot.get_spec(), slot.id,
-                    llama_pos(rollback_frontier.accepted_token_count),
+                    slot.get_spec(), slot.id, accepted_position,
                     (uint16_t) rollback_frontier.accepted_draft_tokens)) {
                 // The draft context must reach the same committed frontier as
                 // the target before any accepted token is published.

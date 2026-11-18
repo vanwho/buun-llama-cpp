@@ -6277,17 +6277,19 @@ bool common_speculative_mtp_log_residency(
         const llama_context * context,
         ggml_type type_k,
         ggml_type type_v,
+        bool require_turbo4,
         const char * budget_category) {
+    if (!common_speculative_mtp_cache_types_valid(type_k, type_v)) {
+        if (require_turbo4) {
+            LOG_ERR("%s: paged attention requires Turbo4 MTP K/V; got type_k=%s type_v=%s\n",
+                    __func__, ggml_type_name(type_k), ggml_type_name(type_v));
+        }
+        return !require_turbo4;
+    }
     const char * category = budget_category != nullptr ? budget_category : "mtp_gpu_reserved";
     const uint32_t rows = context != nullptr ? llama_n_ctx_seq(context) : 0;
     size_t total_bytes = 0;
     bool all_gpu = context != nullptr && rows > 0;
-
-    if (!common_speculative_mtp_cache_types_valid(type_k, type_v)) {
-        LOG_ERR("%s: rejecting MTP KV type_k=%s type_v=%s; native MTP requires Turbo4/Turbo4\n",
-                __func__, ggml_type_name(type_k), ggml_type_name(type_v));
-        all_gpu = false;
-    }
 
     if (context != nullptr) {
         const llama_memory_breakdown breakdown = llama_get_memory_breakdown(context);
@@ -6404,9 +6406,10 @@ common_speculative_init_result::common_speculative_init_result(
     }
     common_speculative_mtp_context_params_apply(cparams_mtp, mtp_context, ctx_tgt);
 
-    if (spec_mtp && !common_speculative_mtp_cache_types_valid(
+    const bool require_turbo4 = params.kv_pager.uses_paged_attention();
+    if (spec_mtp && require_turbo4 && !common_speculative_mtp_cache_types_valid(
             cparams_mtp.type_k, cparams_mtp.type_v)) {
-        LOG_ERR("%s: native MTP requires Turbo4 K/V; got type_k=%s type_v=%s\n",
+        LOG_ERR("%s: paged attention requires Turbo4 MTP K/V; got type_k=%s type_v=%s\n",
                 __func__, ggml_type_name(cparams_mtp.type_k), ggml_type_name(cparams_mtp.type_v));
         return;
     }
@@ -6453,7 +6456,7 @@ common_speculative_init_result::common_speculative_init_result(
         pimpl->context.reset(ctx_dft);
 
         if (external_mtp_sidecar && !common_speculative_mtp_log_residency(
-                pimpl->context.get(), cparams_mtp.type_k, cparams_mtp.type_v)) {
+                pimpl->context.get(), cparams_mtp.type_k, cparams_mtp.type_v, require_turbo4)) {
             pimpl->context.reset();
             return;
         }
@@ -6478,7 +6481,7 @@ common_speculative_init_result::common_speculative_init_result(
             } else {
                 pimpl->context_mtp.reset(ctx_mtp);
                 if (!common_speculative_mtp_log_residency(
-                        pimpl->context_mtp.get(), cparams_mtp.type_k, cparams_mtp.type_v)) {
+                        pimpl->context_mtp.get(), cparams_mtp.type_k, cparams_mtp.type_v, require_turbo4)) {
                     pimpl->context_mtp.reset();
                     pimpl->context.reset();
                     return;
@@ -6504,7 +6507,7 @@ common_speculative_init_result::common_speculative_init_result(
 
         pimpl->context.reset(ctx_dft);
         if (!common_speculative_mtp_log_residency(
-                pimpl->context.get(), cparams_mtp.type_k, cparams_mtp.type_v)) {
+                pimpl->context.get(), cparams_mtp.type_k, cparams_mtp.type_v, require_turbo4)) {
             pimpl->context.reset();
             return;
         }

@@ -71,6 +71,9 @@ struct llama_kv_pager_config {
     uint32_t test_force_logical_page = UINT32_MAX;
 
     bool enabled() const noexcept { return mode != llama_kv_pager_mode::off; }
+    bool uses_paged_attention() const noexcept {
+        return mode == llama_kv_pager_mode::selective || mode == llama_kv_pager_mode::exact;
+    }
     bool validate(std::string & error) const;
     std::string mode_name() const;
     std::string summary() const;

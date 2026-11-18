@@ -136,20 +136,19 @@ draft K/V off the GPU. The setting applies to external draft models and native
 MTP contexts. A requested GPU placement with no usable GPU is rejected during
 initialization; it is not silently converted to CPU placement.
 
-For the Buun Turbo4 MTP path, use Turbo4 on both draft sides, for example:
+For GPU Turbo4 draft KV with CPU target KV, use:
 
 ```bash
-llama-server -m <target-model.gguf> \
+llama-server -m "$MODEL" --no-kv-offload -ctk q4_0 -ctv q4_0 \
     --spec-type draft-mtp --spec-draft-kv-device gpu \
     -ctkd turbo4 -ctvd turbo4
 ```
 
 The `t4`, `turbo4_0`, and `4` spellings are Buun compatibility aliases for
-draft Turbo4 types. Native MTP uses exactly the resolved target per-sequence
-context, remains fully GPU-resident, and is not eligible for target VBR or
-pager eviction. Unsupported placement or insufficient resources is rejected;
-there is no silent CPU fallback. See the V2 execution evidence index for the
-recorded controls and the still-blocked model-backed acceptance gates.
+draft Turbo4 types. Native MTP uses the resolved target per-sequence context
+length. With [ACO](aco.md), the native draft cache uses GPU Turbo4 and has an
+independent allocation outside the target pager. Ordinary MTP can also use
+other draft cache types supported by the model and backend.
 
 CopySpec can also be combined with MTP using `--spec-type draft-mtp,copyspec`.
 Both use the same per-sequence lifecycle, including with multiple server slots.

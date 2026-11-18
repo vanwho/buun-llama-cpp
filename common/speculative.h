@@ -113,12 +113,13 @@ void common_speculative_mtp_context_params_apply(
 bool common_speculative_mtp_cache_types_valid(
         ggml_type type_k, ggml_type type_v) noexcept;
 
-// Validate and report the realized MTP KV allocation. The report is deliberately based on the
-// constructed context's memory breakdown rather than a projected target budget.
+// Report the realized Turbo4 MTP KV allocation. Paged attention additionally
+// requires Turbo4, while ordinary MTP can use other supported types.
 bool common_speculative_mtp_log_residency(
         const llama_context * context,
         ggml_type type_k,
         ggml_type type_v,
+        bool require_turbo4,
         const char * budget_category = "mtp_gpu_reserved");
 
 bool common_speculative_mtp_context_available(const common_params_speculative & params);

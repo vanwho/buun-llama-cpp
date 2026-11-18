@@ -6,20 +6,13 @@
 
 A research and development fork of [llama.cpp](https://github.com/ggml-org/llama.cpp), providing unique KV cache codecs, inference techniques, and bleeding edge features.
 
-### ACO: Attention-Aware Context Offloading (experimental)
+### Attention-Aware Context Offloading (ACO)
 
 ACO keeps a bounded target KV working set on the GPU and compressed history
 in CPU RAM. Attention uses selected GPU pages, with cold-page promotion at
-turn boundaries. On an RTX 4080, Qwen3.8-27B UD-IQ4_XS reached 256K context
-with 64K hot KV, generating up to **102 tok/s at small contexts** and
-**61 tok/s near full context** with native MTP. At the large shared checkpoint,
-maximum decode speed was up to **8.9× CPU KV offload with MTP** and **12.6×
-without MTP**. The latest near-256K prefill rates were **614 tok/s with MTP**
-and **803 tok/s without MTP**.
-
-Read the [ACO article and comparison graphs](docs/aco-article.md), the
-[architecture, supported geometry, build and launch guide](docs/aco.md), or
-the [plotted benchmark data](docs/aco-figures/README.md).
+turn boundaries. ACO is experimental and supports native MTP on the
+documented CUDA configuration. See the [ACO setup guide](docs/aco.md) for
+supported models, cache settings, and launch commands.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
