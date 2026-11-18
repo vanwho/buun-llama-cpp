@@ -45,6 +45,7 @@ static void test(void) {
     assert(llama_kv_pager_parse_size("1.5GiB", size) && size.bytes == 1610612736ULL);
     assert(llama_kv_pager_parse_size("auto", size) && size.automatic);
     assert(!llama_kv_pager_parse_size("18446744073709551616G", size));
+    assert(!llama_kv_pager_parse_size("17179869184GiB", size));
     std::string pager_error;
     params.kv_pager.page_size = 128;
     assert(!params.kv_pager.validate(pager_error));

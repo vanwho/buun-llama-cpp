@@ -37,7 +37,8 @@ bool llama_kv_pager_parse_size(const std::string & raw, llama_kv_pager_auto_size
     else if (suffix == "g" || suffix == "gb" || suffix == "gib") multiplier = 1024 * 1024 * 1024;
     else return false;
     const double bytes = value * multiplier;
-    if (!std::isfinite(bytes) || bytes > double(std::numeric_limits<uint64_t>::max())) return false;
+    // UINT64_MAX rounds to 2^64 as a double, so the upper bound is exclusive.
+    if (!std::isfinite(bytes) || bytes >= std::ldexp(1.0, 64)) return false;
     out.automatic = false;
     out.bytes = uint64_t(bytes);
     return out.bytes != 0;
