@@ -1,6 +1,20 @@
-# Native 256K performance figures
+# ACO graphs and captions
 
-The eleven charts compare Qwen3.8-27B UD-IQ4_XS on an RTX 4080. GPU, ACO and CPU identify the placement of the target KV. Decode runs used a 400-token output budget. Each point uses the fastest of three measured repetitions. Configuration comparisons use reasoning off, and the ACO Prompt 1 reasoning graph covers off, low, medium, and xhigh. Figure 9 follows backend prefill on fresh repository chunks. The three prompts are Python sorted-list merge (P1), mmap versus read (P2) and a Bash directory watcher (P3). [Data and settings](README.md) · [Million-token IQ3_S results](../../iq3s-yarn1m-20261201/README.md)
+The two IQ3_S graphs cover eight measured checkpoints with reasoning off, 4× YaRN, GPU MTP-3 and 65,536 hot target-KV tokens. IQ3_S decode points are the fastest of three measured replies. The eleven native IQ4_XS graphs use the earlier full-length benchmark campaigns, with occupied contexts of at least 8,192 tokens. Native decode points are maxima of three measured repetitions.
+
+## ACO decode at 1M occupied tokens
+
+![ACO decode at 1M occupied tokens](figures/12_iq3s_yarn_1m_decode.png)
+
+At 1,026,547 tokens before the suite, Python reached 53.8 tok/s, mmap versus read 54.2, and Bash 46.6.
+
+At the 262,653-token checkpoint, the Prompt 2 repeat reached **95.88 tok/s** on its fastest reply. The median was 62.41 tok/s and pooled draft acceptance was 48.5%. The other prompt points come from the original suites. [Per-request measurements](../../iq3s-yarn1m-20261201/README.md#256k-prompt-2-repeat)
+
+## IQ3_S prefill on fresh repository appends
+
+![IQ3_S prefill on fresh repository appends](figures/13_iq3s_yarn_1m_prefill.png)
+
+The three equal-sized 16,417-token appends processed at 675.6, 524.6 and 427.6 input tok/s. The final full-sized append processed 16,416 new tokens at 366 tok/s, reaching 1,022,443 prompt tokens.
 
 ## Maximum decode with MTP on around 64K context
 
@@ -18,19 +32,19 @@ At 250K filled context, ACO measured 61.13, 48.83, and 55.35 tokens/s on P1, P2,
 
 ![Maximum decode with MTP on for P1 Python merge](figures/03_mtp_prompt_1.png)
 
-ACO measured 102.48 tokens/s at 6K context and 61.23 tokens/s near full 256K context on P1.
+ACO measured 101.72 tokens/s at the 12,288-token checkpoint and 61.23 tokens/s near full 256K context on P1.
 
 ## Maximum decode with MTP on for P3 Bash watcher
 
 ![Maximum decode with MTP on for P3 Bash watcher](figures/04_mtp_prompt_3.png)
 
-ACO measured 92.93 tokens/s at 6K context and 55.35 tokens/s at 250K filled context on P3.
+ACO measured 91.34 tokens/s at the 12,288-token checkpoint and 55.35 tokens/s at 250K filled context on P3.
 
 ## Maximum decode with MTP on at 250K filled context
 
 ![Maximum decode with MTP on at 250K filled context](figures/05_mtp_long_context.png)
 
-At 256,000 occupied tokens, ACO measured 61.13, 48.83, and 55.35 tokens/s across P1, P2, and P3.
+At 256,001 occupied tokens, ACO measured 61.13, 48.83, and 55.35 tokens/s across P1, P2, and P3.
 
 ## Maximum decode by CPU MTP placement
 
@@ -60,10 +74,12 @@ With MTP on, ACO ingested fresh repository chunks at 1,402 backend tokens/s on t
 
 ![Maximum decode with MTP on for P2 mmap vs read](figures/10_mtp_prompt_2.png)
 
-ACO measured 82.01 tokens/s at 6K context and 48.83 tokens/s at 250K filled context on P2.
+ACO measured 79.85 tokens/s at the 12,288-token checkpoint and 48.83 tokens/s at 250K filled context on P2.
 
 ## Maximum ACO Prompt 1 decode across reasoning modes
 
 ![Maximum ACO Prompt 1 decode across reasoning modes](figures/11_aco_prompt_1_reasoning.png)
 
 With MTP enabled near full 256K context, Prompt 1 reached 61.23 tokens/s with reasoning off, 58.79 with low, 58.03 with medium, and 58.03 with xhigh. Each line uses the maximum of three measured repetitions at every context point.
+
+[Million-token decode data](data/iq3s_yarn_1m_curve.csv) · [Million-token prefill data](data/iq3s_yarn_1m_prefill.csv) · [Native campaign plotted data](data/chart-data.csv)

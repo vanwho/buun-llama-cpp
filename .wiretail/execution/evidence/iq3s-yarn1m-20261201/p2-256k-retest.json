@@ -1,0 +1,194 @@
+{
+  "objective": "IQ3_S YaRN 1M MTP full-L GPU Prompt 2 256K live retest",
+  "status": "complete",
+  "server_config": {
+    "effective_argv": "/srv/ai/paged-kv/builds/aco-yarn-vram-accounting/bin/llama-server -m /srv/ai/models/text/Qwen3.8-27B-UD-IQ3_S.gguf --alias qwen38-aco-iq3s-yarn1m -ngl 999 --fit off -fa on -c 1048576 -np 1 -ctk turbo4 -ctv turbo4 -b 1024 -ub 256 --poll 0 --host 127.0.0.1 --port 18080 --api-key-file /srv/ai/config/llama/api-keys --metrics --reasoning-preserve --no-context-shift --kv-pager selective --kv-page-size 256 --kv-router probe-rerank --kv-hot-pages 256 --kv-pin-recent 0 --kv-safety-headroom auto --device CUDA0 --ctx-checkpoints 0 --cache-ram 0 --no-cache-idle-slots --spec-draft-kv-device gpu --spec-type draft-mtp --spec-draft-n-max 3 --spec-draft-type-k turbo4 --spec-draft-type-v turbo4 --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144 --reasoning-effort low --no-ui -lv 4",
+    "binary_sha256": "d4a6971cc9f2be8b227e938f8142a68044a1dcf7761ac52acdb1832069290326",
+    "model_path": "/srv/ai/models/text/Qwen3.8-27B-UD-IQ3_S.gguf",
+    "model_sha256": "d847e2c1e4aa276e4b7b8e9ad7628050e61e165d49ab995407bc36677a6f3864",
+    "logical_context": 1048576,
+    "hot_pages": 256,
+    "page_size": 256,
+    "target_backend": "CUDA0",
+    "target_kv": "turbo4/turbo4",
+    "batch": 1024,
+    "ubatch": 256,
+    "rope_scaling": "yarn",
+    "rope_scale": 4,
+    "yarn_orig_ctx": 262144,
+    "mtp_backend": "gpu",
+    "mtp_rows": 1048576,
+    "mtp_n_max": 3,
+    "reasoning_request": "off",
+    "temperature": 0,
+    "seed": 42,
+    "max_output_tokens": 400,
+    "effective_model_alias": "qwen38-aco-iq3s-yarn1m"
+  },
+  "reproduction": {
+    "launcher": "/srv/ai/paged-kv/results/aco-q3-yarn1m-20261130/launch-accounting-iq3s-yarn1m.sh",
+    "client_source": "/srv/repos/vanwho/buun-llama-cpp/.wiretail/execution/evidence/iq3s-yarn1m-20261201/run-iq3s-curve.py",
+    "client_cli": "python3 run-iq3s-curve.py --series p2-256k --endpoint http://127.0.0.1:18080 --model qwen38-aco-iq3s-yarn1m --map /path/to/repo-map.json --api-key-file /path/to/api-keys --output /path/to/run/curve --server-evidence-dir /path/to/run",
+    "map_path": "/srv/ai/paged-kv/results/aco-q3-yarn1m-20261130/repo-map.json",
+    "map_sha256": "f7a1ce0f4caf2a30566202aaf41808e076ef483b981d810e6b8338c2c85c0bac",
+    "corpus_sha256": "643fb77c177cdfbfcb316bb870b4a2c1566470a4abaa53416dc042b8d52e1018",
+    "source_append_chunks": 16,
+    "source_mapped_tokens": 262144,
+    "authoritative_pre_suite_prompt_tokens": 262653,
+    "run_raw_root": "/srv/ai/paged-kv/results/aco-q3-yarn1m-20261130/accounting-iq3s-yarn1m-p2-256k-retest-20261201-retry2",
+    "independent_raw_root": true,
+    "measured_client_model_field": "qwen38-aco-turbo4-mtp",
+    "portable_recommended_client_model": "qwen38-aco-iq3s-yarn1m",
+    "client_flags": [
+      "--series p2-256k (default actual retest protocol)",
+      "--endpoint",
+      "--model qwen38-aco-iq3s-yarn1m",
+      "--map /path/to/reconstructed-repo-map.json",
+      "--api-key-file /path/to/api-keys",
+      "--output /path/to/fresh-output/curve",
+      "--server-evidence-dir /path/to/fresh-output"
+    ],
+    "cli_example": "python3 run-iq3s-curve.py --series p2-256k --endpoint http://127.0.0.1:18080 --model qwen38-aco-iq3s-yarn1m --map /path/to/repo-map.json --api-key-file /path/to/api-keys --output /path/to/run/curve --server-evidence-dir /path/to/run",
+    "full_series_cli": "python3 run-iq3s-curve.py --series full --endpoint http://127.0.0.1:18080 --model qwen38-aco-iq3s-yarn1m --map /path/to/repo-map.json --api-key-file /path/to/api-keys --output /path/to/run/curve --server-evidence-dir /path/to/run",
+    "measurement_client": "run-p2-256k.py",
+    "measurement_client_recorded_sha256": "d92d19e8cf7eae362016d09fcebb78f9b18c9cf5b9cf1d61753508e247912785",
+    "reproduction_client_source_sha256": "8873a2f665c5bc12880b01139e25a02a050d39c0f370b0120e3ceb2de4580c4a",
+    "raw_artifacts_note": "The independent raw root contains source append SSEs, P1 warmup and measured P1 SSEs, and all three measured P2 SSEs; only Prompt 2 outputs are summarized in this receipt."
+  },
+  "measured_prompt": "P2",
+  "repetitions": [
+    {
+      "repetition": 1,
+      "checkpoint_occupancy_before_suite": 262653,
+      "actual_prompt_tokens": 263307,
+      "cached_tokens": 263119,
+      "new_prompt_tokens": 188,
+      "output_tokens": 123,
+      "content_sha256": "7eea7ab0cf8aa0dd35e5fbc7818114e4ad28e385a82ece4e64c05c5a6d776497",
+      "raw_sse_sha256": "818c071b1120e96f1bc67ffcabeb2c757b559b58a47ae98e63065bdaf03b0470",
+      "request_sha256": "8b1e101ad47b3ba23a7715042b85a33ad258487be8c65921a9d3c3eb389a5b18",
+      "raw_path": "/srv/ai/paged-kv/results/aco-q3-yarn1m-20261130/accounting-iq3s-yarn1m-p2-256k-retest-20261201-retry2/curve/raw/L262144-off-measured-P2-1.sse",
+      "wall_seconds": 6.150940940002329,
+      "decode_tokens_per_second": 44.761722709933395,
+      "predicted_tokens": 123,
+      "predicted_ms": 2725.543,
+      "mtp_drafted": 192,
+      "mtp_accepted": 58,
+      "mtp_acceptance_denominator": 192,
+      "mtp_emitted_tokens": 123,
+      "finish_reason": "stop",
+      "reasoning_content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "repetition": 2,
+      "checkpoint_occupancy_before_suite": 262653,
+      "actual_prompt_tokens": 263454,
+      "cached_tokens": 263303,
+      "new_prompt_tokens": 151,
+      "output_tokens": 80,
+      "content_sha256": "f10e7b31569ecc382aa9b86e3d7ac971e4ffdfc4e32a32eb07f77e0ac353a3f4",
+      "raw_sse_sha256": "163ef946d2f533e7955319b35d6db100ad197668b8615c1137cc1d19187e46c0",
+      "request_sha256": "e9be2df9f6e7faba5fc6400965c23907ecfbd6c12393b040c589db2751bd85e8",
+      "raw_path": "/srv/ai/paged-kv/results/aco-q3-yarn1m-20261130/accounting-iq3s-yarn1m-p2-256k-retest-20261201-retry2/curve/raw/L262144-off-measured-P2-2.sse",
+      "wall_seconds": 4.643220820998977,
+      "decode_tokens_per_second": 62.40806659809679,
+      "predicted_tokens": 80,
+      "predicted_ms": 1265.862,
+      "mtp_drafted": 90,
+      "mtp_accepted": 49,
+      "mtp_acceptance_denominator": 90,
+      "mtp_emitted_tokens": 80,
+      "finish_reason": "stop",
+      "reasoning_content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "repetition": 3,
+      "checkpoint_occupancy_before_suite": 262653,
+      "actual_prompt_tokens": 263558,
+      "cached_tokens": 263450,
+      "new_prompt_tokens": 108,
+      "output_tokens": 80,
+      "content_sha256": "f10e7b31569ecc382aa9b86e3d7ac971e4ffdfc4e32a32eb07f77e0ac353a3f4",
+      "raw_sse_sha256": "caf1d58a89b47cc48a2c7f4e3f55761bb775d41e29621e961018c8f906365829",
+      "request_sha256": "19101a1237b98cadfab6d8182d18539028160103d2b08795fb2c48e73858722f",
+      "raw_path": "/srv/ai/paged-kv/results/aco-q3-yarn1m-20261130/accounting-iq3s-yarn1m-p2-256k-retest-20261201-retry2/curve/raw/L262144-off-measured-P2-3.sse",
+      "wall_seconds": 4.147198546001164,
+      "decode_tokens_per_second": 95.8794879792609,
+      "predicted_tokens": 80,
+      "predicted_ms": 823.951,
+      "mtp_drafted": 60,
+      "mtp_accepted": 59,
+      "mtp_acceptance_denominator": 60,
+      "mtp_emitted_tokens": 80,
+      "finish_reason": "stop",
+      "reasoning_content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "aggregate": {
+    "median_decode_tokens_per_second": 62.40806659809679,
+    "pooled_mtp_accepted": 166,
+    "pooled_mtp_drafted": 342,
+    "pooled_mtp_acceptance_numerator": 166,
+    "pooled_mtp_acceptance_denominator": 342,
+    "pooled_mtp_acceptance_fraction": 0.4853801169590643,
+    "output_tokens_total": 283
+  },
+  "lifecycle": {
+    "launcher_lifecycle_log": "/srv/ai/paged-kv/results/aco-q3-yarn1m-20261130/accounting-iq3s-yarn1m-p2-256k-retest-20261201-retry2/lifecycle.log",
+    "llama_server_service_after": "active",
+    "health_after": {
+      "status": "ok"
+    },
+    "cuda_compute_pid_after": "503265",
+    "gpu_vram_before_csv": "16376 MiB, 41 MiB, 15955 MiB",
+    "gpu_vram_loaded_csv": "16376 MiB, 15337 MiB, 660 MiB"
+  },
+  "run_config": {
+    "logical_context": 1048576,
+    "hot_pages": 256,
+    "sampling": {
+      "temperature": 0,
+      "seed": 42,
+      "reasoning_efforts": [
+        "off"
+      ],
+      "ignore_eos": false
+    },
+    "fill_max_tokens": 32,
+    "question_max_tokens": 400,
+    "warmup_max_tokens": 40,
+    "question_trials_per_prompt": 3,
+    "prompts": [
+      "write a python function that merges two sorted lists into one sorted list, with docstring.",
+      "explain the difference between mmap and read for loading large files, one paragraph.",
+      "write a bash script that watches a directory and prints new files as they appear."
+    ],
+    "reasoning_modes": [
+      "off"
+    ],
+    "targets": [
+      262144,
+      524288,
+      786432,
+      1026544
+    ]
+  },
+  "canonical_replay_comparison": {
+    "original_full_suite_run": "/srv/ai/paged-kv/results/aco-q3-yarn1m-20261130/accounting-iq3s-yarn1m-full-off",
+    "retest_run": "/srv/ai/paged-kv/results/aco-q3-yarn1m-20261130/accounting-iq3s-yarn1m-p2-256k-retest-20261201-retry2",
+    "first_16_fill_source_spans_and_assistant_outputs_match": true,
+    "preceding_warmup_and_three_P1_measured_answers_match": true,
+    "canonical_P2_rep1_messages_sha256_original": "0372272c88621299b7cda26f55449c8fc1cebc0026555fd731c9a8586c788b50",
+    "canonical_P2_rep1_messages_sha256_retest": "0372272c88621299b7cda26f55449c8fc1cebc0026555fd731c9a8586c788b50",
+    "canonical_P2_messages_match": true,
+    "original_P2_rep1_http_request_sha256": "236fedc3f147c2ce9a120ca2664c2be84315012d1a9dc01db77a02f44cb4b6db",
+    "retest_P2_rep1_http_request_sha256": "8b1e101ad47b3ba23a7715042b85a33ad258487be8c65921a9d3c3eb389a5b18",
+    "request_hash_difference_explanation": "Both canonical message arrays match exactly, including the P2 rep1 user input and prior history. The HTTP request hashes differ because the measured run used model=qwen38-aco-turbo4-mtp while the original config used model=qwen38-aco-iq3s-yarn1m; the server process itself was the IQ3_S build/model in both. The reusable client default is corrected to qwen38-aco-iq3s-yarn1m."
+  },
+  "verification": {
+    "client_py_compile": "passed",
+    "client_help": "passed",
+    "canonical_replay_assertions": "passed",
+    "no_additional_gpu_run": true
+  }
+}

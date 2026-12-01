@@ -1,7 +1,4 @@
 figure,series,prompt,context_tokens,context_k,rate_tok_s,statistic,reasoning,eligible_reps
-cpu-mtp-placement,CPU + GPU MTP,P1,6144.0,6.0,30.688213885,max,off,3
-cpu-mtp-placement,CPU + GPU MTP,P2,6144.0,6.0,21.658482854,max,off,3
-cpu-mtp-placement,CPU + GPU MTP,P3,6144.0,6.0,27.223434806,max,off,3
 cpu-mtp-placement,CPU + GPU MTP,P1,12288.0,12.0,27.155487844,max,off,3
 cpu-mtp-placement,CPU + GPU MTP,P2,12288.0,12.0,22.406552148,max,off,3
 cpu-mtp-placement,CPU + GPU MTP,P3,12288.0,12.0,26.256151194,max,off,3
@@ -20,12 +17,6 @@ cpu-mtp-placement,CPU + GPU MTP,P3,196608.0,192.0,8.139339,max,off,3
 cpu-mtp-placement,CPU + GPU MTP,P1,256000.0,250.0,7.213545104,max,off,3
 cpu-mtp-placement,CPU + GPU MTP,P2,256000.0,250.0,5.494524363,max,off,3
 cpu-mtp-placement,CPU + GPU MTP,P3,256000.0,250.0,6.504941194,max,off,3
-cpu-mtp-placement,CPU + GPU MTP,P1,258048.0,252.0,7.226146633,max,off,3
-cpu-mtp-placement,CPU + GPU MTP,P2,258048.0,252.0,5.296771219,max,off,3
-cpu-mtp-placement,CPU + GPU MTP,P3,258048.0,252.0,6.800681916,max,off,3
-cpu-mtp-placement,Master CPU + MTP,P1,6144.0,6.0,29.194239854,max,off,3
-cpu-mtp-placement,Master CPU + MTP,P2,6144.0,6.0,21.94145786,max,off,3
-cpu-mtp-placement,Master CPU + MTP,P3,6144.0,6.0,25.390761594,max,off,3
 cpu-mtp-placement,Master CPU + MTP,P1,12288.0,12.0,25.652882386,max,off,3
 cpu-mtp-placement,Master CPU + MTP,P2,12288.0,12.0,20.379565997,max,off,3
 cpu-mtp-placement,Master CPU + MTP,P3,12288.0,12.0,22.829457828,max,off,3

@@ -1,9 +1,0 @@
-Archived November 2026 cover instructions. The current article opens with the measured native 256K comparison figure. The IQ3_S million-token results are published in the article.
-
-Use case: text-localization.
-Edit target: the supplied ACO article cover.
-Add a clearly readable two-line footer centered along the bottom of the image, in the available dark floor space between the RAM bank and GPU label, with generous bottom padding:
-RTX 4080
-1M Context Soon!
-Render the first line in bold white and the second in bright green/cyan, matching the cover's typography. Use these exact words and capitalization. Keep both lines fully inside the image and avoid covering the existing labels or important GPU/RAM illustration details.
-Preserve the existing image dimensions/aspect ratio, illustration, composition, colors, and every other label exactly, especially Qwen3.8-27B, the 9X badge, FULL 256K CONTEXT, ON A 16GB GPU!, MTP ENABLED, and GPU VRAM 64K HOT CONTEXT. Make no other changes.

@@ -15,11 +15,11 @@ multi-token prediction (MTP) run on the GPU.
 
 With a 64K-token hot cache and the IQ4_XS model, Python generation reached
 **79.69 tok/s around 64K occupancy**, compared with **80.70 tok/s** for
-all-GPU KV. At 250K occupied tokens, ACO delivered **8.5–8.9×** the decode
+all-GPU KV. At 256,001 occupied tokens, ACO delivered **8.5–8.9×** the decode
 speed of CPU KV offload across three prompts (best of three, MTP on).
 With IQ3_S weights and 4× YaRN, the same card hosted a **1,048,576-token
 context** and generated **46.6–54.1 tok/s** across the three prompt medians
-after filling 1,026,547 tokens. [Setup and benchmark details](docs/aco.md)
+after filling 1,026,547 tokens. [Million-token benchmark article](.wiretail/execution/evidence/publication/aco-article.md) · [Server commands and option guide](docs/aco.md#launch)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 

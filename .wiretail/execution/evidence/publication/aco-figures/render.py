@@ -25,7 +25,7 @@ COLORS = {
     "off": "#D55E00", "low": "#0072B2", "medium": "#009E73", "xhigh": "#A352A0",
 }
 plt.rcParams.update({
-    "font.family": "DejaVu Sans", "font.size": 12, "axes.titlesize": 14,
+    "svg.hashsalt": "aco-iq4-figures", "font.family": "DejaVu Sans", "font.size": 12, "axes.titlesize": 14,
     "axes.labelsize": 12, "xtick.labelsize": 10.5, "ytick.labelsize": 10.5,
     "legend.fontsize": 12, "figure.facecolor": "white", "axes.facecolor": "#FCFDFE",
     "axes.edgecolor": "#B8C2CC", "axes.labelcolor": "#273444",
@@ -45,6 +45,8 @@ def load_data():
             row[key] = float(row[key])
         if not all(math.isfinite(row[key]) for key in ("context_tokens", "context_k", "rate_tok_s")):
             raise ValueError(f"Nonfinite chart point: {row}")
+        if row["context_tokens"] < 8192:
+            raise ValueError(f"Chart point below the 8K occupied-context threshold: {row}")
         if row["kind"] in ("decode", "cpu-placement") and (row["statistic"] != "max" or row["reasoning"] != "off"):
             raise ValueError(f"Unexpected decode selection: {row}")
         if row["kind"] == "decode-reasoning" and (row["statistic"] != "max" or row["reasoning"] not in ("off", "low", "medium", "xhigh")):
@@ -67,7 +69,7 @@ def xcontext(ax):
     ax.set_xlim(0, 272)
     ax.xaxis.set_major_locator(MultipleLocator(32))
     ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.0f}"))
-    ax.set_xlabel("Context (K tokens; 1K = 1,024 tokens)")
+    ax.set_xlabel("Occupied context (K tokens, 1K = 1,024 tokens)")
 
 
 def artists(ax, points, order):
@@ -156,7 +158,7 @@ def save(fig, slug):
     ASSETS.mkdir(parents=True, exist_ok=True)
     fig.savefig(ASSETS / f"{slug}.png", dpi=220, bbox_inches="tight")
     svg = ASSETS / f"{slug}.svg"
-    fig.savefig(svg, bbox_inches="tight", metadata={"Title": slug.replace("_", " ").title()})
+    fig.savefig(svg, bbox_inches="tight", metadata={"Title": slug.replace("_", " ").title(), "Date": None})
     svg.write_text("\n".join(line.rstrip() for line in svg.read_text().splitlines()) + "\n", encoding="utf-8")
     plt.close(fig)
 
@@ -199,7 +201,7 @@ def make_bar(points, slug):
     labels_text = [row["series"] for row in points]
     vals = [row["rate_tok_s"] for row in points]
     fig, ax = plt.subplots(figsize=(14.5, 7.2))
-    fig.suptitle("Maximum decode · MTP on · P1 Python merge · 64K context · reasoning off",
+    fig.suptitle("Maximum decode · MTP on · P1 Python merge · near 64K occupied · reasoning off",
                  fontsize=19, fontweight="semibold", color="#1E2B39", y=.97)
     y = list(range(len(vals)))
     bars = ax.barh(y, vals, color=[COLORS[row["series"]] for row in points], height=.58,
@@ -300,14 +302,14 @@ def main():
     captions = [
         {"file": "01_mtp_64k_comparison", "title": "Maximum decode with MTP on around 64K context", "caption": "Around 64K on P1, ACO reached 79.69 tokens/s, GPU reached 80.70, and CPU reached 17.68."},
         {"file": "02_mtp_context_comparison", "title": "Maximum decode with MTP on across prompt types", "caption": "At 250K filled context, ACO measured 61.13, 48.83, and 55.35 tokens/s on P1, P2, and P3, compared with CPU at 7.21, 5.49, and 6.50."},
-        {"file": "03_mtp_prompt_1", "title": "Maximum decode with MTP on for P1 Python merge", "caption": "ACO measured 102.48 tokens/s at 6K context and 61.23 tokens/s near full 256K context on P1."},
-        {"file": "04_mtp_prompt_3", "title": "Maximum decode with MTP on for P3 Bash watcher", "caption": "ACO measured 92.93 tokens/s at 6K context and 55.35 tokens/s at 250K filled context on P3."},
-        {"file": "05_mtp_long_context", "title": "Maximum decode with MTP on at 250K filled context", "caption": "At 256,000 occupied tokens, ACO measured 61.13, 48.83, and 55.35 tokens/s across P1, P2, and P3."},
+        {"file": "03_mtp_prompt_1", "title": "Maximum decode with MTP on for P1 Python merge", "caption": "ACO measured 101.72 tokens/s at the 12,288-token checkpoint and 61.23 tokens/s near full 256K context on P1."},
+        {"file": "04_mtp_prompt_3", "title": "Maximum decode with MTP on for P3 Bash watcher", "caption": "ACO measured 91.34 tokens/s at the 12,288-token checkpoint and 55.35 tokens/s at 250K filled context on P3."},
+        {"file": "05_mtp_long_context", "title": "Maximum decode with MTP on at 250K filled context", "caption": "At 256,001 occupied tokens, ACO measured 61.13, 48.83, and 55.35 tokens/s across P1, P2, and P3."},
         {"file": "06_cpu_mtp_placement", "title": "Maximum decode by CPU MTP placement", "caption": "Around 64K on P1, CPU + GPU MTP measured 17.68 tokens/s and master CPU + MTP measured 15.12, a 16.9% gain."},
         {"file": "07_non_mtp_context_comparison", "title": "Maximum decode with MTP off across prompt types", "caption": "At 250K filled context, ACO measured 37.51, 37.57, and 37.45 tokens/s on P1, P2, and P3."},
         {"file": "08_aco_mtp_on_off", "title": "Maximum ACO decode with MTP on and off", "caption": "At 250K filled context on P1, ACO measured 61.13 tokens/s with MTP on and 37.51 tokens/s with MTP off."},
         {"file": "09_prefill_mtp_on_context", "title": "Backend prefill with MTP on across context lengths", "caption": "With MTP on, ACO ingested fresh repository chunks at 1,402 backend tokens/s on the first 8K append and 614 tokens/s near full 256K context."},
-        {"file": "10_mtp_prompt_2", "title": "Maximum decode with MTP on for P2 mmap vs read", "caption": "ACO measured 82.01 tokens/s at 6K context and 48.83 tokens/s at 250K filled context on P2."},
+        {"file": "10_mtp_prompt_2", "title": "Maximum decode with MTP on for P2 mmap vs read", "caption": "ACO measured 79.85 tokens/s at the 12,288-token checkpoint and 48.83 tokens/s at 250K filled context on P2."},
         {'file': '11_aco_prompt_1_reasoning', 'title': 'Maximum ACO Prompt 1 decode across reasoning modes', 'caption': 'With MTP enabled near full 256K context, Prompt 1 reached 61.23 tokens/s with reasoning off, 58.79 with low, 58.03 with medium, and 58.03 with xhigh. Each line uses the maximum of three measured repetitions at every context point.'},
     ]
     (RESEARCH / "chart_captions.json").write_text(json.dumps(captions, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

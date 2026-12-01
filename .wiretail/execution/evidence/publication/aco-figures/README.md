@@ -1,37 +1,22 @@
-# ACO publication figures and data
+# ACO figures and source measurements
 
-The native 256K comparison follows **Qwen3.8-27B UD-IQ4_XS on an RTX 4080**, with 64K hot for ACO. On the Python prompt, ACO reached 79.69 tok/s around 64K, against 80.70 for fully resident GPU KV. At 256,000 occupied tokens it reached 61.13 tok/s against 7.21 for CPU KV offload. The eleven figures cover all three prompts, MTP placement, reasoning settings and repository prefill. [Article](../aco-article.md) · [Figure gallery](GALLERY.md)
+[GALLERY.md](GALLERY.md) contains the 13 figure captions. The figures folder contains the cover PNG and a PNG/SVG pair for each of the 13 graphs.
 
-The million-token study uses IQ3_S, 4× YaRN and a GPU draft length of three. Its per-prompt medians and acceptance rates are published with the underlying measurements. [IQ3_S results](../../iq3s-yarn1m-20261201/README.md)
+## Million-token YaRN campaign
 
-| Figure | Results |
-|---|---|
-| [Maximum decode with MTP on around 64K context](figures/01_mtp_64k_comparison.png) | Around 64K on P1, ACO reached 79.69 tokens/s, GPU reached 80.70, and CPU reached 17.68. |
-| [Maximum decode with MTP on across prompt types](figures/02_mtp_context_comparison.png) | At 250K filled context, ACO measured 61.13, 48.83, and 55.35 tokens/s on P1, P2, and P3, compared with CPU at 7.21, 5.49, and 6.50. |
-| [Maximum decode with MTP on for P1 Python merge](figures/03_mtp_prompt_1.png) | ACO measured 102.48 tokens/s at 6K context and 61.23 tokens/s near full 256K context on P1. |
-| [Maximum decode with MTP on for P3 Bash watcher](figures/04_mtp_prompt_3.png) | ACO measured 92.93 tokens/s at 6K context and 55.35 tokens/s at 250K filled context on P3. |
-| [Maximum decode with MTP on at 250K filled context](figures/05_mtp_long_context.png) | At 256,000 occupied tokens, ACO measured 61.13, 48.83, and 55.35 tokens/s across P1, P2, and P3. |
-| [Maximum decode by CPU MTP placement](figures/06_cpu_mtp_placement.png) | Around 64K on P1, CPU + GPU MTP measured 17.68 tokens/s and master CPU + MTP measured 15.12, a 16.9% gain. |
-| [Maximum decode with MTP off across prompt types](figures/07_non_mtp_context_comparison.png) | At 250K filled context, ACO measured 37.51, 37.57, and 37.45 tokens/s on P1, P2, and P3. |
-| [Maximum ACO decode with MTP on and off](figures/08_aco_mtp_on_off.png) | At 250K filled context on P1, ACO measured 61.13 tokens/s with MTP on and 37.51 tokens/s with MTP off. |
-| [Backend prefill with MTP on across context lengths](figures/09_prefill_mtp_on_context.png) | With MTP on, ACO ingested fresh repository chunks at 1,402 backend tokens/s on the first 8K append and 614 tokens/s near full 256K context. |
-| [Maximum decode with MTP on for P2 mmap vs read](figures/10_mtp_prompt_2.png) | ACO measured 82.01 tokens/s at 6K context and 48.83 tokens/s at 250K filled context on P2. |
-| [Maximum ACO Prompt 1 decode across reasoning modes](figures/11_aco_prompt_1_reasoning.png) | With MTP enabled near full 256K context, Prompt 1 reached 61.23 tokens/s with reasoning off, 58.79 with low, 58.03 with medium, and 58.03 with xhigh. Each line uses the maximum of three measured repetitions at every context point. |
+The [eight-checkpoint CSV](data/iq3s_yarn_1m_curve.csv) records occupancy, decode maxima and medians, pooled draft acceptance, fresh-append size and throughput. The [prefill figure data](data/iq3s_yarn_1m_prefill.csv) trace fresh-input throughput through 366 tok/s at 1M context. The [benchmark report and per-request records](../../iq3s-yarn1m-20261201/README.md) identify each run, the clean reruns, chunk lengths, and wall rates. Figure 13 ends with the last full-sized chunk at 1,022,443 prompt tokens. The final shorter append is in the report.
 
-## Data
+At the 262,653-token checkpoint, the Prompt 2 repeat peaked at **95.88 tok/s**. Its three replies had a median of 62.41 tok/s and accepted 166 of 342 drafted tokens in total. The other prompt points come from the original suites. [Per-request measurements](../../iq3s-yarn1m-20261201/README.md#256k-prompt-2-repeat)
 
-The renderer reads [chart-data.csv](data/chart-data.csv), containing 347 observations. The decode graphs use maximum measured rates from the three canonical prompts, with a 400-token output budget and three eligible repetitions per point. Configuration comparisons use reasoning off. The ACO Prompt 1 reasoning graph compares off, low, medium, and xhigh across 11 context points each. Original repetition rates are retained alongside their maxima. Context positions are cumulative, and 1K means 1,024 tokens.
+## Native-context IQ4_XS campaign
 
-The article uses the MTP-on prefill curve, measuring backend prompt-stage throughput for mapped fresh repository chunks. The data export also retains the MTP-off prefill measurements.
+The [native chart data](data/chart-data.csv) include individual repetitions and the statistics shown in figures 01–11. The [native manifest](data/manifest.json) records their benchmark settings. The publication data start at 8,192 occupied tokens. Native decode labels use the scheduled checkpoint. The IQ3_S axis uses the observed occupancy immediately before the suite. The [original full dataset](https://github.com/vanwho/buun-llama-cpp/tree/69d67d92a18e08f586399d19ebe294bb30c0b667/.wiretail/execution/evidence/publication/aco-figures/data) is available on GitHub.
 
-Compact exports are available in [decode.csv](data/decode.csv), [prefill.csv](data/prefill.csv), and [cpu-mtp-placement.csv](data/cpu-mtp-placement.csv). The [manifest](data/manifest.json) records metric definitions, benchmark settings, and file hashes.
+## Reproducing the plots
 
-## Rendering
+From this folder, with Python and Matplotlib installed, run:
 
-Run the following command from the repository root.
-
-```bash
-uv run --no-project --with matplotlib python3 .wiretail/execution/evidence/publication/aco-figures/render.py
+```sh
+python3 render.py
+python3 plot_iq3s_yarn.py
 ```
-
-The renderer reads the bundled data and produces PNG/SVG graphs and captions. Figure 5 opens the current article. The November cover and its edit prompt are retained as source assets for the original edition.

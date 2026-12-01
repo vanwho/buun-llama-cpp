@@ -12,17 +12,17 @@
   {
     "file": "03_mtp_prompt_1",
     "title": "Maximum decode with MTP on for P1 Python merge",
-    "caption": "ACO measured 102.48 tokens/s at 6K context and 61.23 tokens/s near full 256K context on P1."
+    "caption": "ACO measured 101.72 tokens/s at the 12,288-token checkpoint and 61.23 tokens/s near full 256K context on P1."
   },
   {
     "file": "04_mtp_prompt_3",
     "title": "Maximum decode with MTP on for P3 Bash watcher",
-    "caption": "ACO measured 92.93 tokens/s at 6K context and 55.35 tokens/s at 250K filled context on P3."
+    "caption": "ACO measured 91.34 tokens/s at the 12,288-token checkpoint and 55.35 tokens/s at 250K filled context on P3."
   },
   {
     "file": "05_mtp_long_context",
     "title": "Maximum decode with MTP on at 250K filled context",
-    "caption": "At 256,000 occupied tokens, ACO measured 61.13, 48.83, and 55.35 tokens/s across P1, P2, and P3."
+    "caption": "At 256,001 occupied tokens, ACO measured 61.13, 48.83, and 55.35 tokens/s across P1, P2, and P3."
   },
   {
     "file": "06_cpu_mtp_placement",
@@ -47,7 +47,7 @@
   {
     "file": "10_mtp_prompt_2",
     "title": "Maximum decode with MTP on for P2 mmap vs read",
-    "caption": "ACO measured 82.01 tokens/s at 6K context and 48.83 tokens/s at 250K filled context on P2."
+    "caption": "ACO measured 79.85 tokens/s at the 12,288-token checkpoint and 48.83 tokens/s at 250K filled context on P2."
   },
   {
     "file": "11_aco_prompt_1_reasoning",
