@@ -1,5 +1,7 @@
 # ACO without MTP: replay repair and benchmark protocol
 
+This October campaign traces the first full ACO run with MTP disabled. For current throughput, use the normal-length prompt benchmarks with incremental repository fills. At 256,000 occupied tokens they reached 37.51, 37.57 and 37.45 tok/s across the three prompts with MTP off. [Published comparisons](../evidence/publication/aco-figures/GALLERY.md)
+
 ## Replay defect
 
 The first no-MTP run at L=8192/H=4096 failed after processing its

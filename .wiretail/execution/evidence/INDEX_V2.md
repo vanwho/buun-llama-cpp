@@ -1,18 +1,18 @@
-# Evidence index V2
+# Historical V2 pager evidence
 
-This release-facing ledger records the attention-aware KV pager’s operator
-boundary, measured evidence, failed gates, and deferred checks. Raw artifacts
-are external evidence; their machine paths are not portable command defaults.
+This ledger records the V2 implementation, its tested configurations and its
+release-gate outcomes. For today's ACO performance, recall and capacity
+measurements, use the [ACO results index](INDEX.md).
 
 ## Portable contracts
 
 - [Server operator contract](../../../tools/server/README.md)
 - [Speculative/MTP contract](../../../docs/speculative.md)
-- [Benchmark adapter contract](../../../tools/server/bench/README.md)
+- [Benchmark adapter contract](../benchmarks/server/README.md)
 - [Frozen benchmark schema](PAGER_BENCHMARK_CONTRACT_V2.json)
 - [V2 upstream slice map](../upstream/SLICE_MAP_V2.md)
 
-The supported pager boundary is causal Qwen3.8-family Turbo4 K/V on the
+The V2 implementation tested causal Qwen3.8-family Turbo4 K/V on the
 selected CUDA route, with single-slot, batch-one decode coverage. Modes are
 `off`, `observe`, `selective`, and `exact`; unsupported geometry, placement,
 stale identity, missing backing, dirty eviction, or insufficient budget fails

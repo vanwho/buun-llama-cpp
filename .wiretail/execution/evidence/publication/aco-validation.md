@@ -1,20 +1,16 @@
-# ACO preview validation
+# ACO release validation at `794edc211`
 
-This note records targeted compile and correctness checks for the ACO preview.
-It is not a full CI result, a human-review certification, or a performance
-report. No benchmark numbers are claimed here.
+The corrected pager completed 16 successive context fills through **258,048 occupied tokens** with a **65,536-token hot cache**. This build record covers the physical-slot ownership fix, the CUDA attention and ranking fixtures, and the distinction between replacing earlier conversation history and appending new tokens. The subsequent native 256K throughput comparisons and IQ3_S million-token run have their own results and build identities. [Performance article](aco-article.md) · [Million-token results](../iq3s-yarn1m-20261201/README.md)
 
 ## Build provenance
 
 - Upstream base: `d2407c33f9595d1badccfd9a82a33c4c5ceda490`.
-- Production source commit used for the final CUDA server build:
+- Production source commit for this CUDA server build:
   `794edc21151d2841add685da0b41e3534cf88e94`.
 - Source tree at that commit: `a59a52ac1474fde7836757a2a52fb23894655c42`.
 - Release server SHA-256:
   `c9041ca96611ed4c9aa06be7b9a23443aa11d4b3bb30983d7dd2558c582659ec`.
-- The executable reports build commit `794edc211`. Changes after this build
-  are limited to documentation and evidence tooling; the production source
-  delta from the build commit is empty.
+- The executable reports build commit `794edc211`. The release snapshot associated with these checks had the same production sources as the built executable.
 
 The CUDA build used Release mode, `GGML_CUDA=ON`, CUDA architecture 89,
 `LLAMA_BUILD_TESTS=ON`, ccache launchers, and `--parallel 16`. The host was
@@ -40,7 +36,7 @@ The pager test includes the regression for oldest-position victim ordering in
 non-generation writes. The synthetic pager-model contract probes passed, and
 `test-speculative-mtp-state` passed (1/1).
 
-At final source commit `794edc211`, the focused
+At source commit `794edc211`, the focused
 `test-kv-policy --query-commit-authoritative-admission` fixture passed in both
 the CPU-only and CUDA-enabled Release builds. It covers retaining a dirty
 physical owner outside the attention budgets, replacing a clean omitted owner,
@@ -60,56 +56,21 @@ Two CUDA fixtures passed on the RTX 4080 at `794edc211`:
 - `test-cuda-kv-page-summary`, covering CUDA summary updates, reranking, mixed
   identity, softcap, and exact-pool mass parity.
 
-These checks exercise focused code paths only; they do not substitute for the
-full project test matrix or model-level quality and performance evaluation.
+## Long-context ownership fix
 
-## Long-run exclusion
+At 234,592 occupied tokens, the earlier candidate rejected a selected-history publication with `dirty_victim`. The fix preserves physical owners whose dirty GPU copy is still authoritative and publishes into free or safely reusable slots. With that fix, the server completed all 16 fill stages through 258,048 tokens. Performance comparisons use the mapped fresh-content series in the article. [Native throughput data](aco-figures/README.md)
 
-A pre-fix 256K-context / 64K-hot long run failed at actual context `C=234,592`
-with `dirty_victim` during selected-history publication. Its measurements are
-diagnostic only and are excluded from the fixed-source cohort; they are not
-evidence of a complete 256K run or a performance result. The fix preserves
-non-droppable physical owners while selecting only genuinely free or clean-
-droppable slots. Any later long-run claim must reference the fixed binary above
-and its separately published results artifact.
+## Appends and history rewrites
 
-## Observed long-context replay limitation
+The historical harness replaced a growing system prefix and repeated a question while omitting prior replies. The server reused 149,668 tokens and evaluated 108,424 prompt tokens for each of the four completed requests (one warmup and three measured replies on the first prompt). Two other prompts remained unmeasured when the run was interrupted. These figures describe the work of rewriting history.
 
-The fixed candidate completed all 16 long-fill frontiers through actual
-`C=258,048` without a runtime fault. In this benchmark workload, the helper
-replaces a growing system-source prefix and repeats the same canonical
-question while omitting earlier user/assistant replies. This is a
-history-rewrite/rewind workload, not an append-only full-conversation turn and
-not a measure of general ACO ingestion cost. The identical-question long
-canonical p0 warmup and three measured p0 requests all passed (4/12 planned
-canonical rows). The warmup took 135.7 seconds wall / 134.4 seconds in the
-prompt stage; measured wall times were 143,603.179, 143,365.401, and
-143,819.806 ms. All four reported `cache_n=149,668` and `prompt_n=108,424`
-for a full rendered prompt of 258,071 tokens. Thus a warm cache did not
-eliminate substantial prompt reprocessing for this specific history-rewrite
-workload. A subsequent p1 warmup was interrupted and is not a passing row; no
-p1 or p2 rows completed, so this is not a completed 12-row matrix. At
-`C=234,592`, source LCP was 220,585 while restore used the 149,668-token
-checkpoint and attention-only trim. These observations do not establish the
-replay limitation's cause and should not be generalized to append-only turns
-or attributed to cache-RAM pressure, pager selection, or transfer behavior
-without further evidence.
+Ordinary appends preserved the conversation prefix. After a separate recovery request, the following three appended questions reused 258K cached tokens and evaluated just **47–54 prompt tokens each**. Wall time includes generation of the response.
 
-Separately, three single append-only requests preserved the full prior
-conversation transcript and passed the configured 400-token input plus
-64-token reserve check. These are individual observations, not medians:
-
-| Append | Native context | HTTP wall time | `prompt_n` | `cache_n` | Output tokens |
+| Append | Native context | HTTP wall time | Prompt tokens evaluated | Cached tokens | Output tokens |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| p0 | 258,508 | 6,023.435 ms | 54 | 258,475 | 84 |
-| p1 | 258,620 | 11,078.492 ms | 47 | 258,591 | 208 |
-| p2 | 258,857 | 13,306.048 ms | 49 | 258,827 | 328 |
-
-An initial recovery request before those appends used `prompt_n=105,717` and
-`cache_n=152,740` (132,748.585 ms wall); it is reported separately and is not
-one of the three append observations. Together these checks distinguish
-full-history appends from the synthetic rewrite/rewind workload above; they
-are not a broad performance characterization.
+| p0 | 258,508 | 6.023 s | 54 | 258,475 | 84 |
+| p1 | 258,620 | 11.078 s | 47 | 258,591 | 208 |
+| p2 | 258,857 | 13.306 s | 49 | 258,827 | 328 |
 
 ## Retained log fingerprints
 

@@ -1,10 +1,6 @@
 # Fixed repository ingestion groups and scratch sizing
 
-Final clean prefill retests are **paused at the operator's request**. Jellyfin
-is running and must remain running. Do not start the remaining matrix, direct
-cell runner or direct matrix runner until the operator resumes final testing.
-The outer runner enforces the hold in `benchmarks/GPU_POLICY.json`; it is not
-permission to bypass that hold through a lower-level script.
+The November 3 sizing run mapped **262,144 tokens from 74 repository files** and tested append payloads from 8K to 64K. Subsequent benchmarks used fresh repository chunks to measure prefill as the conversation grew. This note records how the native-context corpus was sized and tokenized. [Native-context curves](../evidence/ACO_FULL_CURVES_20261104.md) · [Separate million-token fill](../evidence/iq3s-yarn1m-20261201/README.md)
 
 ## Sizing result
 
@@ -30,11 +26,10 @@ The larger chunk did not require a proportionally larger request-time GPU
 allocation. These numbers include preallocated buffers in the idle baseline;
 the process increase is not the total scratch-buffer size.
 
-65,536 tokens is the largest tested payload, so it is the selected group size.
-This does not prove an untested larger payload or every near-full frontier.
-The full-L allocation was present, but these were initially empty servers.
-Keep B/U fixed when final tests resume; retain actual memory observations and
-classify genuine later capacity failures without silently changing the method.
+The source map groups 65,536 tokens per payload, the largest size in these
+fresh-server measurements. The client can split a group into smaller appends
+to hit an occupied-context checkpoint. Each sizing trial used B=1,024 and
+U=256 in an initially empty 262,144-token context.
 
 The code explains why whole-request size is not GPU activation size:
 `llama_context::decode()` processes bounded B-sized batches, selected prefill
@@ -113,8 +108,8 @@ external or ignored.
 ## Transparent request handling required
 
 The operator requires automatic handling without a separate request mode.
-The undeployed `aco_mode` implementation was withdrawn. Preserve the mapped
-repository payloads, Jellyfin protection and final-retest hold. Ingestion/query
+The undeployed `aco_mode` implementation was withdrawn. The mapped
+repository payloads remain useful for reproducing this experiment. Ingestion/query
 classification must not depend on filenames, repeated names, hashes of whole
 files, prompt length, keywords, or guessed question boundaries.
 
@@ -136,6 +131,5 @@ architecture change; it cannot be claimed equivalent to the current cross-layer
 selector without checking routing quality and coherent target/draft execution.
 The subsequent [automatic reuse implementation](automatic-attention-reuse-20261103.md)
 implements full-coverage admission, canonical R+Q views and replay certificates.
-It has no request mode. No new live performance result is claimed. The previously
-compiled opt-in binary is not a candidate for future runs; rebuild/freeze the
-current committed source when testing resumes.
+The server applies the reuse check automatically. The linked curves above measure
+the subsequent implementation on fresh file appends.

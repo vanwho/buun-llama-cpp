@@ -1,6 +1,8 @@
 # ACO publication figures and data
 
-The [article](../aco-article.md) focuses on MTP-enabled decode across context lengths, with a CPU MTP-placement comparison, an MTP-off comparison, and one prefill curve. This folder contains 11 PNG/SVG chart pairs and the Qwen3.8 cover. The [complete gallery](GALLERY.md) includes every graph and caption.
+The native 256K comparison follows **Qwen3.8-27B UD-IQ4_XS on an RTX 4080**, with 64K hot for ACO. On the Python prompt, ACO reached 79.69 tok/s around 64K, against 80.70 for fully resident GPU KV. At 256,000 occupied tokens it reached 61.13 tok/s against 7.21 for CPU KV offload. The eleven figures cover all three prompts, MTP placement, reasoning settings and repository prefill. [Article](../aco-article.md) · [Figure gallery](GALLERY.md)
+
+The million-token study uses IQ3_S, 4× YaRN and a GPU draft length of three. Its per-prompt medians and acceptance rates are published with the underlying measurements. [IQ3_S results](../../iq3s-yarn1m-20261201/README.md)
 
 | Figure | Results |
 |---|---|
@@ -32,4 +34,4 @@ Run the following command from the repository root.
 uv run --no-project --with matplotlib python3 .wiretail/execution/evidence/publication/aco-figures/render.py
 ```
 
-The renderer reads the bundled data and produces PNG/SVG graphs and captions. The cover uses the previously approved image, with its [edit prompt](cover-image-prompt.txt) retained separately.
+The renderer reads the bundled data and produces PNG/SVG graphs and captions. Figure 5 opens the current article. The November cover and its edit prompt are retained as source assets for the original edition.

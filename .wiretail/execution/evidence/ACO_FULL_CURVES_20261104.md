@@ -1,16 +1,25 @@
-# ACO full curves — 2026-11-04
+# ACO 256K decode and ingest curves, November 4
 
-Current run observations from the frozen campaign build. Warmups are excluded from decode metrics. Each measured request has a 400-token output cap; completion-token counts below are the actual usage counts, with terminal `finish_reason` shown separately (`length` means the cap was reached; `stop` means generation ended on a stop/EOS condition). Decode and MTP acceptance min/median/max use the same three measured repeats per cell. A cell is complete with three passing measured repeats; incomplete cells remain visible in JSON. Full raw SSE/request references and hashes are in JSON; payloads are not embedded.
+On Qwen3.8-27B UD-IQ4_XS, ACO measured **102.42 tokens/s** median on
+Python merge at 6,144 occupied tokens and **60.83 tokens/s** at 261,121
+with native MTP and reasoning off. With MTP disabled, all three prompts
+stayed near **37.5 tokens/s** beyond the 65,536-token hot KV window. The
+tables below cover the entire run on one build. [GPU and CPU comparisons](publication/aco-figures/README.md)
 
-**Status: COMPLETE** — 22/22 rows, 264/264 cells, 792/792 measured requests, and 264/264 warmups.
+Each MTP setting used one fresh server for 11 checkpoints. Each checkpoint
+covered the same three prompts in four reasoning modes, with a 40-token warmup
+and three measured requests capped at 400 output tokens per prompt and mode.
+All **264 prompt/mode/checkpoint results** completed across the two settings,
+for **792 measured requests** and 264 warmups. The 30 repository append
+requests are timed separately. The decode and MTP tables give the minimum,
+median and maximum across the three measured requests.
 
-- Compiled build label: `8a79008b5 maskrepair`; per-row binary and loaded-DSO SHA-256 values are in JSON.
-- Planned: 22 checkpoint rows; 264 mode/prompt cells; 792 measured requests + 264 warmups = 1056 benchmark requests (48 expected cases/row derived from campaign files).
-- File-derived requests: 1056 benchmark records (792 measured + 264 warmups), 30 repository append requests, 1086 HTTP requests total.
-- Discovered: 22/22 rows (22 complete); 264/264 discovered cells complete; 792/792 observed passing measured repeats complete/observed, out of 792 planned.
-- Variant roots discovered: 2 (`/srv/ai/paged-kv/results/candidate-full256k-aco-mtp-off-20261104T115523300080953Z`, `/srv/ai/paged-kv/results/candidate-full256k-aco-mtp-on-20261104T105341378940038Z`); checkpoints are rows within a variant root.
-- Baseline index: `/srv/ai/paged-kv/results/aco-fullcurves-20261104-baseline-index.json`. Historical comparison requires same model/geometry/MTP/nominal checkpoint/mode/prompt; actual C may differ by up to 8 framing tokens, which is labeled. A complete cell replaces history when median or max decode tok/s is higher; both deltas and the full selected distribution are retained.
-- These are observations; differences are not causal or significance claims.
+The build label is `8a79008b5 maskrepair`. The JSON report records binary
+and shared-library hashes, occupied tokens, generated lengths, finish reasons
+and raw request references for each checkpoint. The two campaign directories
+are `candidate-full256k-aco-mtp-on-20261104T105341378940038Z` and
+`candidate-full256k-aco-mtp-off-20261104T115523300080953Z` under
+`/srv/ai/paged-kv/results/`. [Machine-readable report](ACO_FULL_CURVES_20261104.json)
 
 ## MTP ON
 
@@ -410,13 +419,15 @@ Append lineage and full raw/request paths plus hashes are stored with each check
 
 ## Historical selection
 
-See the compact [best historical report](ACO_BEST_RESULTS_20261104.md). Current comparable cells promoted: 95 (86 improved both, 5 median-only, 4 max-only); 28 comparable prior cells retained. Among promoted cells, min deltas ranged -1.66 to +12.53, median deltas -0.55 to +10.42, and max deltas -3.06 to +11.02 tok/s. Promotion remains based on median or max only. These are cell-selection observations, not significance or causal claims. Each comparison records all three deltas, old/new actual C, source refs, and match note in JSON.
+The November 4 run replaced 95 comparable earlier results. Of these, 86
+improved both median and peak decode speed, five improved the median and four
+improved the peak. The selection retained 28 earlier results. Each selected
+entry includes all three timings and the source run. [Selected results and replacement rule](ACO_BEST_RESULTS_20261104.md)
 
+## Process memory samples
 
-## Memory observation limitation
-
-The MTP-on candidate process recorded a peak `VmSwap` of **530.4 MiB** at the 100,352-token checkpoint (98K), including changes during some measured requests. The MTP-off candidate recorded zero across all 958 samples. Five-second process samples do not identify which allocations were swapped, prove that K/V pages were swapped, or measure swap-in I/O. These rates remain the observed run results, including any associated effects; the MTP-on run is **not certified RAM-only**. This caveat also applies to current-run cells selected as historical bests.
-
-The hashed offline attribution and per-checkpoint sample windows are referenced in the JSON report; raw measurements remain external.
-
-Attribution source SHA-256: `4542c513a1a89dbf8643192c599fbe77e62d943f872c85ebeee3e66a9520cd86`.
+The MTP-on server peaked at 530.4 MiB of Linux `VmSwap` at 100,352 occupied
+tokens. The MTP-off server recorded zero across 958 samples. The five-second
+samples cover the whole process. They provide no per-allocation or swap-I/O
+breakdown. The JSON report links the sample windows and the attribution record
+(`4542c513a1a89dbf8643192c599fbe77e62d943f872c85ebeee3e66a9520cd86`).

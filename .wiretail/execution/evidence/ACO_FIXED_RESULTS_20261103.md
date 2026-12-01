@@ -1,14 +1,8 @@
-# Fixed-candidate ACO results — 2026-11-03
+# Fixed-candidate ACO results — November 3, 2026
 
-> This partial snapshot is preserved for historical provenance. The current full-curve
-> observations are in [ACO full curves — 2026-11-04](ACO_FULL_CURVES_20261104.md);
-> cell-wise selected bests and lineage are in
-> [ACO best results — 2026-11-04](ACO_BEST_RESULTS_20261104.md).
+This run completed the MTP-on series through the 256K decode checkpoint. It covered 120 prompt/mode pairs with 360 measured requests and 120 warmups. The November 4 report contains the subsequent full MTP-on and MTP-off curves. [Full curves](ACO_FULL_CURVES_20261104.md) · [Selected results and run identities](ACO_BEST_RESULTS_20261104.md)
 
-Status: partial. Candidate SHA `189473719da99f8c391593c61a4c928769c80f72df8ceb6e527e707f95f35794`; source/build `1d74e9a315acaf0379eb2af1245202b820cff1e1`.
-Progress: 120/240 prompt-mode pairs; 360/720 measured requests and 120/240 warmups (480/960 total).
-Only the v2 fixed-candidate output root is included. Earlier ca549/v1 ACO rows are excluded from current comparisons.
-Decode and acceptance values are medians across three passing repetitions, reported per prompt. Context-ingest rates use repository-fill schedule chunks; benchmark-question suffix prefill is excluded.
+The tables below use the v2 candidate server SHA-256 `189473719da99f8c391593c61a4c928769c80f72df8ceb6e527e707f95f35794`, built from `1d74e9a315acaf0379eb2af1245202b820cff1e1`. Decode and MTP acceptance are medians across three repetitions per prompt. Prefill uses the repository fill requests.
 
 ## C=6,144 (actual 6,145)
 
@@ -229,6 +223,6 @@ Decode and acceptance values are medians across three passing repetitions, repor
 
 - MTP-on peak VRAM: 15723 MiB; sampled process VmHWM: 13986 MiB; minimum system available RAM: 35409 MiB.
 - Full MTP-on aggregate: `/srv/ai/paged-kv/results/forward/final-after-packed-repair-20261103-v2/FULL_MTP_ON_REPORT.json` (SHA-256 `5590b1a0e0943dc4ee2b808b7cca56f4f5af6060cb7528a17ed78270019350ef`, 223,927 bytes). Compact JSON links the same aggregate.
-- MTP-off: pending (0/120 prompt-mode pairs); no prior-generation rows are substituted.
+- This November 3 run covered MTP on. The linked November 4 report also measures MTP off.
 
-Prefill chunk-size/replay variance is explained in [the investigation](../engineering-notes/prefill-chunk-variance-20261103.md). The 256K decode row is complete; MTP-off remains paused pending the prefill review.
+The November 3 investigation records how chunk size and replay affected the measured fill times. [Prefill analysis](../engineering-notes/prefill-chunk-variance-20261103.md)

@@ -6,11 +6,11 @@ operator's external results directory. Publish only the JSON and CSV produced
 by `export_public_results.py`; those files use an allowlist and omit local
 paths, command lines, request bodies, credentials, and raw responses.
 
-The fixed-candidate protocol and [RESULTS.md](RESULTS.md) describe the earlier
-release-evidence cohort and remain useful for reproducing that cohort. They
-are not the current ACO 256K speed summary. For the completed MTP-on/off
-full-curve campaign, use the [current full curves](../../../evidence/ACO_FULL_CURVES_20261104.md)
-and [cell-wise historical bests](../../../evidence/ACO_BEST_RESULTS_20261104.md).
+This protocol reproduces the fixed-candidate 8K placement comparison, 256K
+fill and natural-recall check. The later speed campaigns use fresh mapped
+repository chunks to fill a growing context. [Fixed-candidate results](RESULTS.md)
+· [Published GPU, CPU and ACO curves](../../../evidence/publication/aco-figures/README.md)
+· [1M YaRN results](../../../evidence/iq3s-yarn1m-20261201/README.md)
 
 ## Protocol
 

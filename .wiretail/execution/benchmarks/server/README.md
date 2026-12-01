@@ -1,5 +1,10 @@
 # ACO benchmark tooling
 
+The published curves compare full-GPU KV, CPU target KV and ACO, and report
+both MTP settings. The 1M IQ3_S campaign uses the same canonical prompts
+with reasoning off and MTP-3. [Comparison graphs](../../evidence/publication/aco-figures/README.md)
+· [1M setup and results](../../evidence/iq3s-yarn1m-20261201/README.md)
+
 Run the commands below from the repository root. Archived campaign manifests
 retain the original driver paths and hashes. Use the recorded revision to
 replay those campaigns or freeze a new manifest for the current tools.
@@ -206,7 +211,7 @@ An HTTP-200 SSE stream
 that closes without final usage and `[DONE]` is a runtime fault, not evidence of
 a prefix-cache miss.
 
-## Current completed ACO full-curve benchmark (2026-11-04)
+## 256K ACO full-curve benchmark, November 4
 
 The completed campaign has two fresh persistent server variants, MTP on and
 off. Each variant ran the same target-context ladder with L=262,144,
@@ -229,12 +234,9 @@ template places the current reasoning-effort instruction immediately before the
 current question, so switching modes retains the base. This isolates benchmark
 questions; ordinary growing-conversation tests use the native model template.
 
-See the [full curves and protocol report](../../evidence/ACO_FULL_CURVES_20261104.md),
-[whole-cell best results](../../evidence/ACO_BEST_RESULTS_20261104.md),
-and [ACO implementation guide](../../../../docs/aco.md). MTP-on process `VmSwap`
-peaked at 530.4 MiB at target C=100,352, while MTP-off recorded zero across
-958 samples. These samples do not identify swapped allocations or swap-in I/O;
-MTP-on is not certified RAM-only.
+[Full curves, protocol and process-memory measurements](../../evidence/ACO_FULL_CURVES_20261104.md)
+· [Best historical performance by prompt and mode](../../evidence/ACO_BEST_RESULTS_20261104.md)
+· [ACO implementation guide](../../../../docs/aco.md)
 
 ## Archived staged performance matrix v2 (2026-11-03)
 
@@ -246,11 +248,8 @@ The staged v2 plan is `/srv/repos/vanwho/buun-llama-cpp/.wiretail/execution/benc
 `/srv/ai/paged-kv/builds/aco-packed-repair-1d74e9a31/bin/llama-server` (source/build `1d74e9a315acaf0379eb2af1245202b820cff1e1`,
 SHA-256 `189473719da99f8c391593c61a4c928769c80f72df8ceb6e527e707f95f35794`).
 The prefix-anchor proof passed. The MTP-on matrix completed all ten checkpoints,
-all four modes and all three prompts (120 pairs and 480 requests). MTP-off has
-not started. Final clean prefill retests are paused by the operator while the
-mapped-ingest protocol replaces variable-sized per-file turns. Keep the valid
-completed decode/MTP measurements; do not blend new ingestion curves into the
-historical v2 output root.
+all four modes and all three prompts (120 pairs and 480 requests). The v2 snapshot predates the MTP-off run and the switch to mapped repository
+chunks. The November 4 report above contains both MTP settings.
 The prior ca549 full-matrix attempt root is archived and excluded from current
 comparisons; its hybrid checkpoint-retention failure invalidated it as a complete
 full-matrix result. New output and per-variant slot-state paths use

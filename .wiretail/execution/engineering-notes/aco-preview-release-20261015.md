@@ -1,5 +1,7 @@
 # ACO preview release handoff — 2026-10-15
 
+This handoff records the October 15 preview, including its original file paths and test outcomes. The maintained guide, publication figures and million-token results are available on the working branch. [ACO guide](../../../docs/aco.md) · [Benchmark gallery](../evidence/publication/aco-figures/GALLERY.md) · [1M results](../evidence/iq3s-yarn1m-20261201/README.md)
+
 ## Release identity
 
 - Clean release branch: `release/aco-preview-20261015`.

@@ -1,36 +1,21 @@
-# Active forward implementation: turn-boundary retrieval and query replay
+# Turn-boundary retrieval and query replay implementation plan
 
-Revision: `hotpath-v10-20260914`. Current measurement amendment:
+This is the design and task history for the completed forward series through
+107-02. It records the architecture choices, test criteria and phase-specific
+geometry used during development. For the operator-facing feature and its
+measured results use the [ACO guide](../../../docs/aco.md) and
+[benchmark index](../evidence/INDEX.md).
+
+The final phase ran Python/Bash/Python recall at eight geometries. At
+8K/4K, source page 4 returned to VRAM and the answer passed. The other seven
+geometries retained their source page in VRAM. A subsequent code-generation
+test showed natural cold-page recall at 133,777 occupied tokens.
+[Phase 107-02 results](../evidence/ACO107_02_NATURAL_ABA.md) ·
+[Long-context recall](../evidence/NATURAL_FILE_PROMOTION_20261104.md)
+
+Implementation revision `hotpath-v10-20260914`. Measurement amendment
 `forward107-natural-aba-timing` (`natural-aba-promotion-timing-20261013`).
-
-This remains the architecture contract. The phase105 ACO matrix and aggregate
-are complete historical evidence, as are the phase106 master controls.
-Current next work is107-02. The entire107-01 cohort is invalidated and excluded
-from comparisons; preserve its raw files/usage as historical accounting only.
-Use the successful Python/Bash/Python conversation, with repository pressure
-at larger sizes, actual earlier replies, then two byte-identical target-hot
-repeats. Measure wall/prompt/decode/MTP and actual page movement at eight
-geometries, with mixed controls labelled honestly. Use the latest deployed ACO
-candidate, B1024/U256, GPU Turbo4 target/draft and MTP n-max2. Phase106-00's
-page0 stayed resident, so its missing paired timing is not replaced by its
-successful fill. Read the current107 packet/cluster for exact commands and
-failure handling; old campaign instructions are provenance.
-Turbo4 target K/V and GPU Turbo4 MTP remain the ACO architecture; eligible
-fused attention must not reserve unused F16 materialization. 105-01 remains
-deferred, not passed.
-For 105-02 onward the compact
-[selected-generation contract](../engineering-notes/selected-generation-contract.md)
-supersedes earlier conclusions about zero proposals or fully covered parity.
-105-01a/b/c/d are historical; d explicitly decided NO ADOPTION.
-The current task is always the first unfinished
-entry in `WORK_STATE.json`; older phase numbers and task packets are provenance,
-not startup instructions. The blocked100-04a audit remains deferred, not
-passed; legacy93/95 incomplete proofs remain deferred and must not be reopened
-as gates. Preserve the implemented turn-boundary architecture.
-
-POLICY_ADMISSION_BASELINE and the long Sol handoff are historical research,
-not required startup context. Their legacy campaign/release ordering is
-overridden by this explicit scheduling amendment.
+The phase-specific instructions below describe the plan as executed.
 
 ## Architecture decisions
 
@@ -112,7 +97,7 @@ card, service paths or these counts in portable production logic.
 | 103 follow-up | 103-04–05 after104-08 | main summary/review consumes experiment verdict; adoption is separately scheduled, never silently merged |
 | 105 | 105-01 deferred;a/b/c/d historical, no adoption;105-01e indexed capture verification;105-01f numerical/recall outcomes;105-01g selective main integration;105-02 coherent generation/MTP;105-03 scale;105-04/05 review | verified producer repairs integrated before residual coherence/MTP work and large occupancy; no unchanged failure loops |
 | 106 | 106-00–03 done | historical ACO fill/promotion-precondition outcomes and paired master GPU/CPU baselines |
-| 107 | 107-01 results invalidated;107-02 todo | successful natural A/B/A workload, eight sizes, actual page transitions and cold/target-hot request timing with mixed-control classification |
+| 107 | 107-01 results withdrawn, 107-02 completed | successful natural A/B/A workload, eight sizes, actual page transitions and cold/target-hot request timing with mixed-control classification |
 
 Optional follower-MTP and first-attention-Q one-pass experiments are fully
 specified in `OPTIONAL_ADVANCEMENTS.md`. Phase104 is now reserved for the

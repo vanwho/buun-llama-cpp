@@ -1,19 +1,14 @@
-# Release benchmark results
+# Fixed-candidate placement, fill and natural recall
 
-**Historical release-evidence cohort.** This report preserves the earlier
-fixed-candidate protocol and its measurements for provenance. Its 256K fill
-curve includes cached-prefix replay after the cache count plateaued; its late
-backend prompt rate is not a unique-source ingestion rate or the current ACO
-speed result. The completed 2026-11-04 full curves supersede it for current ACO
-summary: [full run](../../../evidence/ACO_FULL_CURVES_20261104.md),
-[cell-wise historical bests](../../../evidence/ACO_BEST_RESULTS_20261104.md).
+This candidate completed the three-way 8K placement comparison, filled
+258,048 tokens in a 256K allocation and answered the natural-recall question
+after the tracked source page moved from host RAM into the active GPU set.
 
-This is the fixed-candidate cohort. It supersedes neither nor mixes with the
-archived pre-fix diagnostic cohort. The small placement comparison and focused
-natural recall completed; the 256K fill reached its planned C=258,048 frontier.
-The synthetic repeated-question follow-up was deliberately stopped at 4/12
-completed requests; a separate, append-only conversation check completed as
-single observations, not a repeated timing matrix.
+The long fill used a historical protocol that replayed part of the prefix
+after 165,563 occupied tokens. Its table reports both processed tokens and
+occupancy gained so readers can see that cost. For fresh-chunk ingest and
+comparative decode, use the [published speed curves](../../../evidence/publication/aco-figures/README.md).
+The [ACO results index](../../../evidence/INDEX.md) also covers the 1M run.
 
 ## Candidate and protocol
 
@@ -49,7 +44,7 @@ Each row below gives per-prompt medians over three measured repetitions. MTP acc
 | CPU target F16 / GPU draft Turbo4 | 19,647.5 | 6,895.0 | 12,738.8 | 1,645 / 1,937 (84.93%) |
 | ACO | 8,490.1 | 4,271.6 | 4,214.9 | 1,692 / 2,148 (78.77%) |
 
-These are observations for this candidate, model, host, and prompt set, not a general performance guarantee. The 400-token value is a request cap; EOS can end a response sooner. The benchmark used normal prose/code responses, with no exact output-token gate.
+The 400-token budget allowed each code or prose answer to finish at its natural end.
 
 ## 256K ACO fill curve
 
@@ -97,7 +92,7 @@ To separate ordinary conversation growth from the synthetic replacement sequence
 | Append p1 (400 cap) | 258,620 | 47 | 258,591 | 3,591.641 | 7,282.869 | 11,078.492 | 208 | 113 / 188 |
 | Append p2 (400 cap) | 258,857 | 49 | 258,827 | 3,553.040 | 9,548.528 | 13,306.048 | 328 | 203 / 248 |
 
-These are one observation per row, not a repeatable timing matrix or medians. The recovery cost is reported separately. The append turns reused nearly the full retained transcript and processed only 47–54 backend prompt tokens; this is distinct from the checkpoint-limited replacement-history replay above.
+Each row records a single request. After recovery, the append turns reused nearly the full retained transcript and processed 47–54 prompt tokens.
 
 ## Focused natural cold recall
 

@@ -1,18 +1,16 @@
-# Minimal testing and honest performance measurement
+# ACO benchmark and validation methods
 
-Revision: `hotpath-v10-20260914`. Amendment: `gpu-execution-101-20260930`.
-Current next measurement is107-02, scope
-`natural-aba-promotion-timing-20261013`. All107-01 results are withdrawn from
-comparisons; consult `evidence/RESULT_EXCLUSIONS.json` via
-`result_eligibility.py`, preserving raw files and usage for provenance only.
-Use the successful Python/Bash/Python conversation, actual assistant replies,
-and repository pressure at larger sizes. One fresh fill per geometry, one cold
-recall and two identical target-hot repeats. Observe real source transitions
-and native witness identity separately; secondary-transfer repeats are mixed
-controls, not isolated transfer cost. Capture HTTP wall around only the request,
-prompt/decode stages and response-local MTP. Fix helper/setup faults in-run;
-never continue measured work from failed fill responses or tune production.
-Completed earlier packets are provenance, not startup instructions.
+The phase 107-02 run used a Python/Bash/Python conversation to measure
+cold recall and two repeats at eight geometries. Measure HTTP wall, backend
+prompt and decode stages, response-local MTP and actual page movement
+separately. A repeat can keep the requested page hot while moving a secondary
+page. The [107-02 results](../evidence/ACO107_02_NATURAL_ABA.md) distinguish
+these cases. Use the [benchmark index](../evidence/INDEX.md) for the later
+mapped-chunk prefill and three-prompt decode curves.
+
+Protocol revision `hotpath-v10-20260914`, amendments `gpu-execution-101-20260930`
+and `natural-aba-promotion-timing-20261013`. The withdrawn 107-01 cohort is
+listed in [result exclusions](../evidence/RESULT_EXCLUSIONS.json).
 
 ## Setup once, verify cheaply, keep loaded
 

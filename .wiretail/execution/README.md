@@ -1,56 +1,34 @@
-# Current hot-KV execution package
+# Attention-Aware Context Offloading
 
-The active forward contract is [OVERVIEW](forward/OVERVIEW.md),
-[PREFILL101](forward/PREFILL101.md) and [TESTING](forward/TESTING.md).
-Every build on this host uses CMake `--parallel 16`, for CPU and CUDA alike.
-**Active comparison work:** use the numbered
-[gap-only run plan](benchmarks/COMPARISON_COMPLETION_20261104.md) and its frozen
-[machine configuration](benchmarks/COMPARISON_COMPLETION_20261104.json).
-Existing valid historical graphs count at their actual occupancies and reasoning
-settings; do not replace them with blanket control reruns or force their x values
-onto the latest ACO grid. This separately authorized Luna High queue preserves
-the repository base across prompts/modes and fills every prefill checkpoint even
-when no decode is selected. Do not launch concurrent model tests through Wiretail.
-MTP-on controls must keep the resident target **and native draft** prefix through
-paired checkpoints. A target-only slot-file restore changes native MTP history;
-the R4 CPU/MTP-on cohorts are diagnostic, not primary comparison data. The plan
-retains the valid R4 CPU/MTP-off curve and explicitly lists quarantined series.
+Qwen3.8-27B uses a bounded GPU KV window and keeps its longer history in
+host RAM. The 256K RTX 4080 campaign measured all three prompts in four
+reasoning modes with MTP on and off. A second campaign filled a 1M YaRN
+configuration beyond one million occupied tokens with the same 64K hot window.
+[Results and data](evidence/INDEX.md) · [Operator guide](../../docs/aco.md)
 
-**Current ACO results (2026-11-04):** the requested full-curve campaign is
-complete: 22/22 rows, 264/264 prompt/reasoning cells, 792 measured requests,
-and 264 warmups across fresh MTP-on and MTP-off variants. Read the
-[full-curve report](evidence/ACO_FULL_CURVES_20261104.md) and
-[cell-wise best-results report](evidence/ACO_BEST_RESULTS_20261104.md) for
-coverage, speeds, caveats, and provenance. The consolidated report has a current
-digest above its archived older measurements. Do not restart the completed campaign
-automatically. Other benchmark work remains paused outside the gap-only plan after
-the earlier chunk-sizing/file-mapping work; see the
-[mapped-ingest handoff](engineering-notes/repo-prefill-chunk-map-20261103.md)
-and `benchmarks/GPU_POLICY.json`. Preserve Jellyfin and do not change the job
-count without operator direction. See [CONTEXT_POLICY](CONTEXT_POLICY.md) and
-[TESTING](forward/TESTING.md).
-Continue the first unfinished task in WORK_STATE, never a historical phase ID.
-Phase105 and phase106 reports are complete historical evidence. 106-00 did not
-obtain paired promotion timing because its page0 target stayed resident.
-The next task is [107-02](tasks/107-02.md): the successful Python/Bash/Python
-conversation at eight sizes, repository pressure at larger sizes, then two
-identical-body target-hot repeats. Freeze the latest deployed ACO candidate;
-use the packet's literal commands and `fixtures/107-02-server-commands.json`.
-Read only `forward107-natural-aba-timing`, its packet and compact107-02 note.
-All107-01 results are invalidated and excluded from comparisons via
-`evidence/RESULT_EXCLUSIONS.json`; old completion/usage remain accounting only.
-Run `result_eligibility.py` before importing a cohort into comparisons. Missing
-flat counters/singleton witnesses must not erase observed page movement.
-Secondary-transfer repeats are mixed controls: retain actual wall/prompt/decode/
-MTP timings without calling them pure promotion cost. Phase106 master
-controls are separate build cohorts. Older 105-01a/b/c/d tasks are historical;
-105-01d explicitly declined adoption. For every task, read only its current
-packet and cluster, immediate handoff, and explicitly named compact note. The
-105-02 onward selected-generation history is documented in
-[selected generation](engineering-notes/selected-generation-contract.md),
-but it is not automatically loaded for the phase107 measurement task. Do not
-repeat unchanged 256K semantic retries. Correct response-local MTP accounting
-and coherent same-map generation precede any new ranking tuning or scale work.
+## Execution and reproducibility
+
+The tracked task series through 107-02 is complete. Its final benchmark
+observed natural promotion and correct source recall at 8K/4K. Seven other
+workloads retained the tracked page in VRAM. A subsequent code-generation
+run retrieved an evicted source page at 133,777 occupied tokens. Both generated
+replacements compiled unchanged and passed ten differential checks.
+[Task handoff](handoffs/107-02.md) · [Code-recall measurement](evidence/NATURAL_FILE_PROMOTION_20261104.md)
+
+Use the [architecture contract](forward/OVERVIEW.md), [prefill implementation plan](forward/PREFILL101.md)
+and [test methods](forward/TESTING.md) to trace earlier design decisions.
+The [November 4 comparison plan](benchmarks/COMPARISON_COMPLETION_20261104.md)
+records the controls behind the benchmark. Follow the [mapped-ingest method](engineering-notes/repo-prefill-chunk-map-20261103.md)
+for cumulative context measurements and [GPU policy](benchmarks/GPU_POLICY.json)
+for host scheduling. For a new task, read its explicit context files, cluster
+and immediate handoff. Wiretail takes runnable work from `WORK_STATE.json`.
+
+Each CPU or CUDA build on this host uses CMake `--parallel 16`. Keep one
+model process active for benchmark runs and preserve Jellyfin. Apply
+`result_eligibility.py` before importing historical cohorts. It records
+the exclusion of 107-01. For a comparison with MTP, preserve the paired
+target and draft state. Page-transfer timing and whole-request timing are
+separate metrics.
 
 Preserve B1024/U256, Turbo4 target/draft,
 frozen GPU history and inclusive host storage. Never run two Qwen models or

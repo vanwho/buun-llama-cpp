@@ -1,33 +1,34 @@
-# Consolidated performance results: upstream master and ACO
+# Consolidated performance results for ACO and upstream master
 
-ACO-enabled measurements in this historical document remain archived for provenance.
-The current full-curve remeasurement is reported in
-[ACO full curves — 2026-11-04](ACO_FULL_CURVES_20261104.md); the cell-wise selected
-historical bests and their lineage are in
-[ACO best results — 2026-11-04](ACO_BEST_RESULTS_20261104.md). The current-run report
-shows one frozen build's observations and coverage; the best report selects whole
-three-repeat cells when a comparable median or maximum decode rate improves.
-Ordinary GPU/CPU controls are separately identified.
+On the RTX 4080 around 64K occupied tokens, ACO delivered 79.69 tokens/s
+on Python merge versus 80.70 for full-GPU KV, or 98.7% of the full-GPU
+rate. At 256,000 occupied tokens it delivered 61.13, 48.83 and 55.35 tokens/s
+on Python merge, mmap versus read and the Bash directory watcher. The respective
+CPU Q4_0 target-KV rates were 7.21, 5.49 and 6.50 tokens/s. ACO decoded
+8.5–8.9 times as fast across the three prompts. Both placements used GPU-resident MTP. These
+are maxima over three runs per prompt with reasoning off on Qwen3.8-27B
+UD-IQ4_XS. [Decode graphs and source values](publication/aco-figures/README.md)
 
-## Current ACO 256K decode digest — 2026-11-04
+The IQ3_S configuration extended the same 65,536-token hot KV window to
+a 1,048,576-token YaRN allocation with MTP-3. At 1,026,547 occupied
+tokens its three reasoning-off medians were 50.8, 54.1 and 46.6 tokens/s.
+[1M setup, full curve and MTP counters](iq3s-yarn1m-20261201/README.md)
 
-This short digest is the current ACO result. The remainder of this file is the
-2026-10-23 consolidation preserved as historical evidence. The newer campaign
-used two fresh persistent variants (MTP on and off), each with 11 target
-checkpoints, L=262,144, H=65,536, B/U=1024/256, and Turbo4 target KV. The MTP-on
-variant also used GPU Turbo4 draft KV; MTP-off had no draft. Three canonical
-prompts ran in four reasoning modes. Each prompt/mode cell used one
-40-token warmup and three measured requests capped at 400 tokens. Each variant
-kept one process across the ladder, with no per-prompt or per-mode fill/reset.
-There were 22 rows, 264 complete cells, 792 measured requests, and 264 warmups.
-Full protocol, all modes, build identity, and actual occupancy are in the
-[full-curve report](ACO_FULL_CURVES_20261104.md); whole-cell historical
-selections are in the [best-results report](ACO_BEST_RESULTS_20261104.md).
+## 256K ACO decode and ingest from a single build, November 4
 
-The following low-reasoning table reports **min / median / max** decode tok/s
-from the three repeats in each current cell. The first number is the target C;
-the second is actual occupancy. These are per-cell repeat ranges, not minima or
-maxima taken across the context curve.
+The IQ4_XS campaign used one fresh, persistent server per MTP setting, an
+11-checkpoint context ladder, 262,144 tokens of logical capacity and 65,536
+tokens of GPU target KV. Both ran Turbo4 target KV at batch 1024 and
+microbatch 256. MTP-on added GPU Turbo4 draft KV. Each checkpoint covered
+three prompts and four reasoning modes. Each prompt and mode received a
+40-token warmup and three measured requests capped at 400 tokens, for 792
+measured requests and 264 warmups across the campaign. Each server kept its
+filled context between questions. [Full curve and all modes](ACO_FULL_CURVES_20261104.md)
+· [Best results across comparable runs](ACO_BEST_RESULTS_20261104.md)
+
+The next two tables report **min / median / max** decode tokens/s across the
+three low-reasoning repetitions at each checkpoint. The first context number
+is the target and the second is actual occupancy.
 
 ### MTP on
 
@@ -63,7 +64,10 @@ maxima taken across the context curve.
 
 ### Repository-ingest curve
 
-Net-new tok/s below summarize the checkpoint's repository append groups. Each group was measured once; `n` is the number of unequal-size appends, not repeated trials at one context. A one-group point therefore has equal min/median/max. Canonical benchmark-question prompt timing is excluded. Backend and HTTP-wall curves, append sizes, and individual measurements are in the full-curve report.
+These rates count new repository tokens per second of backend prompt time.
+Here, `n` counts the append requests used to reach a checkpoint. Their sizes
+vary and each is timed once. The full-curve report lists the size and time
+for each append and gives the corresponding HTTP wall rates.
 
 | Target C / actual C | MTP on n | MTP on min / median / max | MTP off n | MTP off min / median / max |
 |---:|---:|---:|---:|---:|
@@ -87,11 +91,11 @@ Across the 15 repository-content append groups, the aggregate rates
 | MTP on | 784.72 tok/s | 781.88 tok/s | 777.90 tok/s |
 | MTP off | 941.85 tok/s | 938.44 tok/s | 932.60 tok/s |
 
-The MTP-on process had peak `VmSwap` of 530.4 MiB at target C=100,352
-(actual C=100,352); MTP-off recorded zero across 958 samples. The samples do
-not identify which allocations were swapped or measure swap-in I/O, so MTP-on
-is not certified RAM-only. These are observed rates with any such effects
-included, not causal or statistical claims.
+The MTP-on process peaked at 530.4 MiB of `VmSwap` at 100,352 occupied
+tokens. MTP-off recorded zero across 958 samples. Linux reports this counter
+for the server process as a whole.
+
+## October 23 control and protocol archive
 
 Compiled 2026-10-23 from benchmark artifacts in this repository and /srv/ai/paged-kv/results.
 This is a results consolidation and missing-cell completion. It includes the
@@ -137,7 +141,7 @@ remain the decode-speed benchmark (and provide the normal-length MTP acceptance 
 | Upstream master, all-GPU Turbo4 KV, MTP off | Canonical 48-request matrix plus clean fresh-chunk rerun, Oct 23 | Empty-context decode matrix completed at L=77,824. Clean L=131,072 curve reached C=98,304 (1,725.57 tok/s at 32K; 907.44 at 96K); C=126,976 failed because the F16 dequant scratch reservation could not be made. |
 | Upstream master, all-GPU Turbo4 KV + GPU MTP | 106-01 GPU-only matrix | Complete 48-request rows at empty L=77,824 and filled L/C=8,192/6,144; 16,384/14,336; 32,768/30,000; 65,536/61,440. Full decode/MTP tables and ancillary, non-benchmark prompt-processing fields are in `evidence/MASTER106_GPU.md`. |
 | Upstream master, CPU Q4_0 target KV, no MTP | Fresh-chunk curve, Oct 21 | Completed through C=262,000: new-content prefill 1,166.74 to 331.66 tok/s. |
-| Upstream master, CPU Q4_0 target KV + GPU MTP | Historical canonical campaign, Oct 16 | Completed at L=8K, 16K, 32K, 64K, and 128K; 256K failed at startup. At L=128K, canonical decode medians were 10.06 / 8.16 / 9.26 tok/s and MTP acceptance 93.38% / 67.24% / 81.25% for prompts 1/2/3. |
+| Upstream master, CPU Q4_0 target KV + native MTP (default draft placement) | Historical canonical campaign, Oct 16 | Completed at L=8K, 16K, 32K, 64K, and 128K; 256K failed at startup. At L=128K, canonical decode medians were 10.06 / 8.16 / 9.26 tok/s and MTP acceptance 93.38% / 67.24% / 81.25% for prompts 1/2/3. |
 | ACO-branch build, all-GPU Turbo4 + MTP | 105-series GPU-only controls | Canonical three-prompt results at L=8K, 32K, 64K, and 77,824; complete tables are in Appendix A. These use an ACO-built binary with pager off, not upstream master. |
 | ACO-branch build, all-GPU Turbo4, MTP off | Canonical 48-request matrix plus clean fresh-chunk curve, Oct 23 | Canonical matrix completed at empty L=77,824. Fresh ingest completed through C=77,824 with L=81,920; no MTP. Earlier failed starts occurred while the managed Qwen service occupied VRAM and are excluded. |
 | ACO-branch CPU offload | 105-series CPU-F16-KV + GPU-MTP controls; Oct 16 CPU-Q4_0+GPU-MTP campaign; Oct 21 curves; Oct 23 canonical Q4_0/no-MTP matrix and MTP-on curves | Canonical F16+MTP and Q4_0+MTP results are in Appendix A; Q4_0/no-MTP canonical decode now also has a clean 48-request row at L=77,824. Q4_0+MTP fresh-chunk curves reach C=126,976. |
@@ -364,10 +368,11 @@ Source summary:
 MTP percentages are ordered prompt 1 / prompt 2 / prompt 3. This is CPU Q4_0 target KV
 with GPU-resident native MTP, not GPU-resident target KV.
 
-### Upstream master CPU Q4_0 target KV + native GPU MTP (Oct 16)
+### Upstream master CPU Q4_0 target KV with native MTP and default draft placement (Oct 16)
 
-This campaign used the canonical three prompts and longer measured generations, not the
-three-token fresh-chunk acknowledgment. Context settings / occupancies:
+The master control used native MTP with its default draft placement. Its manifest records
+`draft_kv_gpu_override=false`. The branch comparison above explicitly placed draft KV on the GPU.
+The table uses the three canonical generation prompts. Context settings and occupancies were
 8,192/6,144; 16,384/12,288; 32,768/28,672; 65,536/61,440; 131,072/126,976;
 262,144/258,048. Each completed context has three measured prompt runs per prompt;
 262K failed during startup.
@@ -480,9 +485,9 @@ acceptance, not a quality/acceptance benchmark.
 | Master GPU Turbo4, native MTP (65,536) | 61,440 | 28,668 | 1,177.68 | pass; short MTP 2/2 |
 | ACO GPU Turbo4, native MTP (65,536) | 32,768 | 32,704 | 1,259.52 | pass; short MTP 2/2 |
 | ACO GPU Turbo4, native MTP (65,536) | 61,440 | 28,668 | 733.48 | pass; short MTP 2/2 |
-| Master CPU Q4_0 target KV + GPU MTP (131,072) | 32,768 | 32,704 | 861.30 | pass; short MTP 2/2 |
-| Master CPU Q4_0 target KV + GPU MTP (131,072) | 65,536 | 32,765 | 666.13 | pass; short MTP 2/2 |
-| Master CPU Q4_0 target KV + GPU MTP (131,072) | 126,976 | 61,437 | 509.81 | pass; short MTP 2/2 |
+| Master + draft-placement patch, CPU Q4_0 target KV + GPU MTP (131,072) | 32,768 | 32,704 | 861.30 | pass; short MTP 2/2 |
+| Master + draft-placement patch, CPU Q4_0 target KV + GPU MTP (131,072) | 65,536 | 32,765 | 666.13 | pass; short MTP 2/2 |
+| Master + draft-placement patch, CPU Q4_0 target KV + GPU MTP (131,072) | 126,976 | 61,437 | 509.81 | pass; short MTP 2/2 |
 | ACO CPU Q4_0 target KV + GPU MTP (131,072) | 32,768 | 32,704 | 857.84 | pass; short MTP 2/2 |
 | ACO CPU Q4_0 target KV + GPU MTP (131,072) | 65,536 | 32,765 | 651.33 | pass; short MTP 2/2 |
 | ACO CPU Q4_0 target KV + GPU MTP (131,072) | 126,976 | 61,437 | 488.66 | pass; short MTP 2/2 |
@@ -493,6 +498,10 @@ about 503 MiB free at startup, `vbr_scratch_reserve` could not reserve its two 2
 F16-dequant scratch regions. The server then retried down to batch size 1 and reported the
 generic context error. This is a real scratch-capacity failure under the fixed B/U and
 context settings, not a lack of source tokens and not another GPU service stealing VRAM.
+
+The October 23 CPU control explicitly requested GPU draft placement on the
+`master106-draftkv` build. The October 16 stock master control above used
+its default placement. [Build and patch identity](../handoffs/106-02.md)
 
 Raw fresh-chunk records:
 

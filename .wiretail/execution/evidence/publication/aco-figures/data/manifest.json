@@ -1,6 +1,6 @@
 {
   "name": "ACO article figures",
-  "updated": "2026-11-10",
+  "updated": "2026-12-01",
   "model": "Qwen3.8-27B UD-IQ4_XS",
   "gpu": "NVIDIA GeForce RTX 4080 16GB",
   "cpu": "AMD Ryzen 9 7950X3D",
@@ -34,9 +34,9 @@
     "decode_reasoning": 44
   },
   "files": {
-    "GALLERY.md": "2515e965af05e20082e92ea6c19b44714a724f36e3378e12c1d773118365cfba",
-    "README.md": "48ec26b37aa2d4e82e5d8e118249227f74644bf40cc77d0ae7a81340cc469dd9",
-    "cover-image-prompt.txt": "bfb761c209c65fb2b12938133b0b4726608524addeb5e51678fe65e609847b31",
+    "GALLERY.md": "475a853b48773e0ae770aae813f80f4ec10d79d8c95179c7f83d4b1ada8f7839",
+    "README.md": "2e9c71fe9aa3ad6bda43d7a1456a453c3256c1215344d6ddc9f9fbe76fc99465",
+    "cover-image-prompt.txt": "b4e8f34d415732698151fd48543882b9e844926fe57e0d06205d11ea12e6cbea",
     "data/chart-data.csv": "3d86938122779d523d932569e247db2e585cb584100f2c6a4587983940e38949",
     "data/chart_captions.json": "dae4756096172b4e63b085f42651b2ed84d77f3eb9aac56a9423bdddfa5cc953",
     "data/cpu-mtp-placement.csv": "7faade5bb6ca1125a93d0392179ef71e14cca00469ce24d3fc12e14847e954fa",
@@ -72,7 +72,8 @@
   "cover_count": 1,
   "article_import": {
     "archive": "ACO_article_and_graphs_with_prefill_2026-11-07.zip",
-    "sha256": "8b3526093f0f98cda4484fde3fe56c35b912dacc42158c080c9ba6cc30d1af85"
+    "sha256": "8b3526093f0f98cda4484fde3fe56c35b912dacc42158c080c9ba6cc30d1af85",
+    "role": "Source archive for the November 2026 edition"
   },
   "article_focus": "maximum prompt-benchmark decode with MTP enabled",
   "reasoning_mode_comparison": {
@@ -110,5 +111,7 @@
       "P3"
     ],
     "reason": "User requested removal of the adjacent final endpoint from the graphs."
-  }
+  },
+  "article_figure": "figures/05_mtp_long_context.png",
+  "archived_cover": "Original November 2026 edition"
 }

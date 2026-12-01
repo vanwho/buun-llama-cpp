@@ -1,5 +1,7 @@
 # ACO review and carry-forward
 
+The November 18 review verified a complete cold-page recall on the production CUDA path. The model retrieved the requested page from host RAM, used it in target and draft execution and returned the expected answer. This document records that review and the integration boundaries for other models. [Recall validation](#validation-of-this-cleanup) · [Current feature and results](../../../docs/aco.md)
+
 Reviewed against the fork's `master` at `958b444c6`. The upstream Buun tip on
 November 18 was `1e50db7be`, 20 commits ahead of that base. A trial merge of
 the full ACO snapshot found conflicts in `ggml/include/ggml-rpc.h` and

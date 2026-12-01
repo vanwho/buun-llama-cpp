@@ -1,11 +1,8 @@
-# Explicit-H admission: estimates versus allocations (2026-10-04)
+# GPU hot-page admission and measured allocations
 
-## Finding and decision
+The October 4 capacity run filled **120,000 tokens with all 200 requested hot pages** on an RTX 4080. Its 200-page Turbo4 target pool used 825 MiB. An earlier estimate had stopped at 66 pages by charging for workspaces before the selected attention graph allocated them. The measurements below trace that discrepancy to its owners. The later IQ3_S run admitted 256 hot pages and a full million-token GPU MTP draft on the same GPU model. [October final run](#attempt-11-live-measurement-2026-10-04) · [Million-token memory breakdown](aco-yarn-1m-feasibility-20261111.md#what-grows-from-256k-to-1m)
 
-Attempt 01 at L=131072/H=51200 was stopped at 66 physical pages by the
-admission model, not a failed attempt to allocate a 200-page target slab.
-Its candidate and effective argv were correct. Do not treat the refusal as
-proof that a larger card is required, or that a second Qwen process was loaded.
+## October investigation
 
 One target page was 4,325,376 bytes. H=200 therefore requires 865,075,200
 target bytes (825 MiB). The old variable charge was 14,024,704 bytes per
@@ -23,10 +20,9 @@ later when native MTP and a different attention route start. This is a
 measurement mode for a requested geometry, not a guarantee it will fit.
 Automatic H retains its prospective estimates: without explicit H there is
 no requested window to try, and consuming all free bytes before lazy graph
-workspaces exist would be unsafe. Do not rewrite that sizing policy from an
-unmeasured assumption; use the upcoming runtime data.
+workspaces exist would be unsafe. The measurements below show which owners were actually allocated.
 
-## Source facts, not hypotheses
+## Allocation owners at the time of the run
 
 - `src/llama-context.cpp`, `llama_context_fill_pager_memory_admission`:
   old `packed_workspace_owner_count=2`, packed page bytes equal target page

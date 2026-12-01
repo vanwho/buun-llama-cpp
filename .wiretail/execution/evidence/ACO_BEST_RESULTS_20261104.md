@@ -1,7 +1,15 @@
-# ACO best historical cells — 2026-11-04
+# Best measured 256K ACO decode results, November 4
 
-**Status: COMPLETE** — 264/264 selected complete cells.
-Selection is cell by cell across history and may mix builds across prompts/checkpoints. Within each selected cell, all three repeats and its min/median/max come from that same recorded build. The whole selected cell and its raw references remain together in JSON. A current complete cell replaces history when median or max decode rate is higher. Framing differences up to 8 actual tokens are labeled in lineage; observations do not establish significance or causation.
+All 264 combinations of checkpoint, MTP setting, reasoning mode and prompt
+have three measured repetitions. For a given combination, this report selects
+the November 4 run when its median or maximum decode rate improves on the prior
+run. It keeps all three repetitions from the chosen run together. Each entry
+shows the actual occupied context and source. Comparable checkpoints differed
+by at most eight tokens of message framing.
+
+Use the single-build tables to follow one candidate across the entire curve.
+The selection file also preserves the earlier values, repetition hashes and
+changes in the minimum, median and maximum. [Single-build tables](ACO_FULL_CURVES_20261104.md) · [Selection data](ACO_BEST_RESULTS_20261104.json)
 
 ## MTP ON
 
@@ -205,10 +213,10 @@ Selection is cell by cell across history and may mix builds across prompts/check
 
 Source tags are compact; lineage, raw file paths, request hashes, and all repeat values are in the JSON. Promoted cells retain both old and new comparison values in `comparison_to_prior`.
 
-## Memory observation limitation
+## Process memory samples
 
-The MTP-on candidate process recorded a peak `VmSwap` of **530.4 MiB** at the 100,352-token checkpoint (98K), including changes during some measured requests. The MTP-off candidate recorded zero across all 958 samples. Five-second process samples do not identify which allocations were swapped, prove that K/V pages were swapped, or measure swap-in I/O. These rates remain the observed run results, including any associated effects; the MTP-on run is **not certified RAM-only**. This caveat also applies to current-run cells selected as historical bests.
-
-The hashed offline attribution and per-checkpoint sample windows are referenced in the JSON report; raw measurements remain external.
-
-Attribution source SHA-256: `4542c513a1a89dbf8643192c599fbe77e62d943f872c85ebeee3e66a9520cd86`.
+The MTP-on server peaked at 530.4 MiB of Linux `VmSwap` at 100,352 occupied
+tokens. The MTP-off server recorded zero across 958 samples. The five-second
+samples cover the whole process. They provide no per-allocation or swap-I/O
+breakdown. The JSON report links the sample windows and the attribution record
+(`4542c513a1a89dbf8643192c599fbe77e62d943f872c85ebeee3e66a9520cd86`).

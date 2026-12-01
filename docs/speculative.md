@@ -129,26 +129,28 @@ prompt-checkpoint recomputation does not introduce an independent numerical chan
 
 #### Draft K/V placement
 
-`--spec-draft-kv-device auto|gpu|cpu` controls draft-model K/V placement
-independently of the target cache. `auto` preserves the target's existing
-placement policy, `gpu` requests device-resident draft K/V, and `cpu` keeps
-draft K/V off the GPU. The setting applies to external draft models and native
-MTP contexts. A requested GPU placement with no usable GPU is rejected during
-initialization; it is not silently converted to CPU placement.
+`--spec-draft-kv-device` sets draft KV placement for native MTP and external
+draft models. The default `auto` follows the target cache's placement.
+Choose `gpu` to keep draft KV on the device while target KV lives in system
+RAM, or `cpu` to keep draft KV off the GPU. Explicit GPU placement requires
+an available device.
 
-For GPU Turbo4 draft KV with CPU target KV, use:
+For a Qwen model with native MTP, this configuration keeps Q4_0 target KV
+in CPU RAM and Turbo4 draft KV on the GPU.
 
 ```bash
-llama-server -m "$MODEL" --no-kv-offload -ctk q4_0 -ctv q4_0 \
+llama-server -m "$MODEL" -ngl 999 -fa on --no-kv-offload -ctk q4_0 -ctv q4_0 \
     --spec-type draft-mtp --spec-draft-kv-device gpu \
     -ctkd turbo4 -ctvd turbo4
 ```
 
+With ACO, the target hot set stays on the GPU alongside the draft cache.
+The two allocations size independently. The target uses the admitted GPU page
+count, while native MTP allocates KV for the full per-sequence context. The
+256K and 1M Qwen profiles use GPU Turbo4 for both. [ACO launch settings](aco.md#launch)
+
 The `t4`, `turbo4_0`, and `4` spellings are Buun compatibility aliases for
-draft Turbo4 types. Native MTP uses the resolved target per-sequence context
-length. With [ACO](aco.md), the native draft cache uses GPU Turbo4 and has an
-independent allocation outside the target pager. Ordinary MTP can also use
-other draft cache types supported by the model and backend.
+draft Turbo4. Other draft cache formats depend on the model and backend.
 
 CopySpec can also be combined with MTP using `--spec-type draft-mtp,copyspec`.
 Both use the same per-sequence lifecycle, including with multiple server slots.

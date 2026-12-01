@@ -38,31 +38,24 @@ Media prompts and aLoRA invocation boundaries remain typed live-only fallbacks. 
 full matrix is in
 [docs/vbr.md](../../docs/vbr.md#automatic-host-cache-support-matrix).
 
-## Attention-aware KV paging (experimental operator boundary)
+## Attention-Aware Context Offloading (ACO)
 
-The server exposes the experimental `--kv-pager` modes `off`, `observe`,
-`selective`, and `exact`; `off` is the ordinary dense path. Selective attention
-is an approximation: history pages outside the selected set do not contribute
-to that attention result. It is currently documented only for the Qwen3.8
-CUDA geometry and causal batch-one path described in the
-[ACO architecture, limits, build, and launch guide](../../docs/aco.md). Do not
-infer Qwen3Next or other model-family support from this target geometry.
+Use ACO to serve Qwen3.8-27B with a long context on one CUDA GPU. The
+`selective` pager stores sealed Turbo4 KV pages in system RAM and runs attention
+on the GPU. At the start of a turn, `probe-rerank` ranks historical pages for
+the incoming request. The server promotes selected cold pages, protects the
+instruction prefix and recent tool context, and holds the selected history
+stable through generation and MTP verification. Clients use ordinary chat and
+tool messages.
 
-Target-page GPU residency, selector inclusion, and actual attention-kernel
-execution are distinct facts. The explicit `selected_reference` route is a
-correctness diagnostic, not an automatic fallback or performance result.
-Capacity depends on model/runtime allocations, target hot pages, host backing,
-transfer staging, and optional native-MTP state; a configured or allocated
-context is not proof that the context was occupied or attended. Performance
-and quality claims require the exact model, KV formats, runtime shape, and
-executed route. In particular, CPU-target F16 versus CUDA-target Turbo4 changes
-both placement and representation, so it cannot isolate the offloading effect.
-The guide documents the evidence boundaries and known limitations.
+Set `-c` to the logical context length and `--kv-hot-pages` to the GPU
+target-cache cap. With 256-token pages, 256 hot pages hold 65,536 tokens. The
+RTX 4080 configurations use this hot set for both the native 256K context
+and the 1M YaRN profile. The default `--kv-pager off` selects dense attention.
+See the [ACO guide for build instructions, launch settings and results](../../docs/aco.md).
 
-For supported draft placement, use
-[`--spec-draft-kv-device`](../../docs/speculative.md#draft-kv-placement).
-Pager page-size, hot-set, budget, prefetch, and mode switches remain
-experimental runtime contracts, not fixed capacity promises.
+Native MTP can use its own full-length GPU cache with either a paged target
+cache or ordinary CPU target KV. [Draft KV placement](../../docs/speculative.md#draft-kv-placement)
 
 ## Usage
 

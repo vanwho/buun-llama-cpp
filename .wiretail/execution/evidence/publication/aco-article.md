@@ -1,197 +1,92 @@
-# Qwen3.8-27B at 256K Context on a 16GB GPU, with 9× CPU-Offload Speed
+# Qwen3.8-27B reaches 99% of GPU decode speed near 64K and 9× CPU offload near 256K on an RTX 4080
 
-*Attention-Aware Context Offloading keeps long conversations fast with a 64K GPU hot cache and native MTP.*
+**Attention-Aware Context Offloading (ACO) keeps a dense model's active KV pages in VRAM and its larger history in system RAM.** With 64K hot on a 16GB RTX 4080, Qwen3.8-27B generated Python at **79.69 tok/s** around 64K occupied tokens. Keeping the target cache entirely in VRAM produced **80.70 tok/s**. As the conversation grew to 256,000 tokens, ACO delivered **8.5–8.9×** the decode speed of CPU KV offload across three prompts. The strongest comparison was **48.83 versus 5.49 tok/s** on the file-I/O explanation.
 
-![Qwen3.8-27B with ACO on RTX 4080, 256K context, 64K hot GPU context, 9X CPU KV offload with MTP enabled, and 1M Context Soon](aco-figures/figures/cover.png)
+![Maximum decode throughput on three prompts at 256,000 occupied tokens with MTP enabled](aco-figures/figures/05_mtp_long_context.png)
 
-Last time, I pushed Qwen3.8-27B past 100 tokens per second on a 16GB RTX 4080. The next challenge was keeping that model useful after loading a repository and working through a long conversation. [The earlier 100 tok/s article](https://medium.com/@paulvanliew/i-made-qwen3-8-27b-run-2-5-faster-breaking-100-tok-s-on-a-16gb-rtx-4080-72b6a99d7a42).
+The same card also ran **over one million occupied tokens with 64K hot**, using the smaller IQ3_S weights and 4× YaRN. At 1,026,547 tokens, the three prompts decoded at medians of **50.8, 54.1 and 46.6 tok/s** with native multi-token prediction (MTP). [Million-token results](../iq3s-yarn1m-20261201/README.md)
 
-I built **ACO — Attention-Aware Context Offloading** to retain a much larger history in system RAM while keeping the active attention working set on the GPU.
+Last time, I pushed Qwen3.8-27B past 100 tokens per second on this card. This time the question was what happens *after* loading a repository. A coding agent needs the instruction that started the session, the current tool result, and sometimes one function it read an hour ago. The following three decisions made that practical. [The earlier 100 tok/s article](https://medium.com/@paulvanliew/i-made-qwen3-8-27b-run-2-5-faster-breaking-100-tok-s-on-a-16gb-rtx-4080-72b6a99d7a42)
 
-The result is **256K context with a 64K GPU hot cache, on the same 16GB card, with native MTP enabled**. The Python code-generation benchmark reaches **102.48 tok/s at small context and 61.23 tok/s near full context**. At the long-context comparison, ACO delivers **8.5–8.9× CPU-offload decode speed** across the three prompts.
+- **Rank at the start of a turn.** The incoming query identifies useful history. In a source-file recall test, the server brought back the page containing the requested function and the generated replacement passed all ten behavior checks. [File-recall test](../NATURAL_FILE_PROMOTION_20261104.md)
+- **Protect the conversation a tool needs.** The server preserves instructions, tool definitions and recent turns within the hot budget. A ten-turn coding-agent test produced ten correct file reports through 83,656 occupied tokens, past the 64K GPU cache. [Tool-conversation results](../ACO_ARTICLE_20261111.json)
+- **Keep the draft on the GPU.** Target and draft follow the same turn through page changes, speculative rejection and rollback. In the ten-turn test, the target accepted 218 of 224 drafted tokens (**97.3%**). [MTP counters](../ACO_ARTICLE_20261111.json)
 
-## What makes this possible
+## Decode performance through native 256K
 
-The speed comes from keeping the model's active attention on the GPU while making the larger history available on demand. Several pieces work together:
-
-- **Attention-aware ranking:** query probes and key reranking choose useful historical pages for the next turn, alongside protected instructions and recent conversation.
-- **Millisecond page transfers:** an earlier recall run moved a **33 MiB page bundle in about 5.1 ms of transfer time**. Selection, transfer and publication prepare the turn; generation then uses a stable historical view.
-- **Reliable tool conversations:** system instructions, tool definitions, the current goal and a coherent recent conversation stay available as older history becomes cold.
-- **GPU-native MTP:** Turbo4 draft KV stays on the GPU, with target/draft rollback and carry state coordinated across page changes.
-- **Transparent operation:** the client sends ordinary messages and tool results. ACO manages placement inside the inference server, including evicting completed pages and bringing selected cold pages back.
-
-The practical result is a coding agent that can continue working beyond its GPU hot cache at GPU-like generation speed. Below are the measured curves, followed by the mechanics that make that behavior possible.
-
-## Keeping GPU-like decode speed as context grows
+The comparison uses Qwen3.8-27B UD-IQ4_XS with GPU model weights in all three configurations. **GPU** keeps the target KV in VRAM. **CPU** keeps Q4_0 target KV in system RAM. **ACO** keeps Turbo4 target pages hot in VRAM with the full history backed by RAM. Each uses native MTP with Turbo4 draft KV on the GPU and a maximum draft length of two. Decode figures report the fastest of three measured responses to each prompt with reasoning off.
 
 ![Maximum Python code-generation decode speed with MTP across context lengths](aco-figures/figures/03_mtp_prompt_1.png)
 
-The main graph follows one fixed Python prompt across the context curve. Each point is the **maximum measured decode rate** from the prompt benchmark, with reasoning off and a 400-token output budget.
+On the Python sorted-list prompt, ACO and full GPU open at **102.48 and 102.46 tok/s** at 6K. Around 64K, ACO reaches **79.69 tok/s**, compared with **80.70** for GPU and **17.68** for CPU offload. At **78,848 occupied tokens**, beyond the 65,536-token hot pool, ACO still reaches **74.20 versus 83.85 tok/s** for fully resident GPU KV on the same Python prompt, or **88.5%**. ACO continues to **70.61 tok/s** around 128K, **66.52 tok/s** at 192K and **61.23 tok/s** at 261,120 occupied tokens.
 
-At small context, ACO reaches **102.48 tok/s**, matching the full-GPU result of **102.46 tok/s**. Around 64K, ACO produces **79.69 tok/s**, compared with **80.70 tok/s** for full GPU and **17.68 tok/s** for CPU KV offload. That is **approximately 99% of GPU speed and 4.5× CPU-offload speed**.
+At the shared long-context point of **256,000 occupied tokens** (250K), even the CPU comparison benefits from the branch's GPU-resident draft cache.
 
-![Maximum Python decode speed around 64K with MTP enabled](aco-figures/figures/01_mtp_64k_comparison.png)
-
-The curve continues through the larger context sizes. ACO reaches **70.61 tok/s around 128K**, **66.52 tok/s at 192K**, and **61.23 tok/s near the end of the 256K fill**. The Bash code-generation prompt follows the same pattern, reaching **64.14 tok/s around 128K** and **60.35 tok/s at 192K**.
-
-The three configuration names in the graphs describe target KV placement. **GPU** keeps it in VRAM, **CPU** keeps it in system RAM, and **ACO** retains the full history in RAM with selected pages hot in VRAM. Model weights are on the GPU in all three. GPU and ACO use Turbo4 target KV. The CPU target cache uses Q4_0, paired with GPU-resident Turbo4 MTP in the branch comparisons.
-
-## Prompt 1 across reasoning modes
-
-![Maximum ACO Prompt 1 decode speeds across reasoning modes with MTP enabled](aco-figures/figures/11_aco_prompt_1_reasoning.png)
-
-ACO maintains similar code-generation throughput across **off, low, medium, and xhigh** reasoning. Near full 256K context, Prompt 1 reaches **61.23 tok/s with reasoning off, 58.79 with low, 58.03 with medium, and 58.03 with xhigh**, with MTP enabled throughout.
-
-## The long-context difference is substantial
-
-![Maximum ACO and CPU-offload decode speeds with MTP at long context](aco-figures/figures/05_mtp_long_context.png)
-
-At **250K occupied tokens in the 256K configuration**, the three prompts give the following maximum decode speeds.
-
-| Prompt | ACO with MTP | CPU offload with MTP | Speedup |
+| Prompt | ACO with MTP (tok/s) | CPU offload with MTP (tok/s) | Speedup |
 |---|---:|---:|---:|
-| Python sorted-list merge | 61.13 tok/s | 7.21 tok/s | 8.47× |
-| mmap versus read | 48.83 tok/s | 5.49 tok/s | 8.89× |
-| Bash directory watcher | 55.35 tok/s | 6.50 tok/s | 8.51× |
+| Python sorted-list merge | 61.13 | 7.21 | 8.47× |
+| mmap versus read | 48.83 | 5.49 | 8.89× |
+| Bash directory watcher | 55.35 | 6.50 | 8.51× |
 
-The Python and Bash prompts exercise code generation, where MTP can accept multiple predicted tokens and accelerate generation. With ACO, that acceleration remains useful even when the retained conversation is several times larger than the GPU hot cache.
+The code-generation result carries across all four reasoning settings. At 261,120 occupied tokens, the Python prompt reaches **61.23 tok/s** with reasoning off, **58.79** with low, **58.03** with medium, and **58.03** with xhigh.
 
-For a local coding agent, the difference between roughly **6–7 tok/s and 55–61 tok/s** is immediately noticeable while waiting for code. ACO carries the larger history while preserving much of the generation speed that makes a GPU-hosted model pleasant to use.
+![Maximum ACO Python-prompt decode speeds across reasoning modes](aco-figures/figures/11_aco_prompt_1_reasoning.png)
 
-## How ACO keeps the working set on the GPU
+## How ACO ranks, moves and reuses pages
 
-The model turns input tokens into **keys and values**, or KV, which later tokens use for attention. ACO divides that cache into pages of **256 tokens**. Completed historical pages have canonical backing in system RAM; a bounded working set is resident in GPU VRAM.
+**New tokens start on the GPU.** The model computes their attention keys and values and writes them into 256-token pages. Once a historical page is complete, the server can copy its Turbo4 payload to RAM asynchronously. When the copy is valid and outstanding GPU users have finished, the pager can reuse the physical slot. The backing retains the page's logical position, contents and version. On this model, the 64K hot target payload occupies **1.03 GiB**, a quarter of the **4.125 GiB** required for a fully resident 256K target cache. Draft KV, model weights, graph workspace and other allocations are separate.
 
-New KV rows are computed and written on the GPU. Completed pages are sealed and copied to host backing asynchronously. Once that backing is valid and outstanding GPU consumers have finished, the GPU slot can be reused. Evicting a page therefore releases VRAM while retaining its KV contents and logical position for a later turn.
+**A question selects pages by their contents.** The `probe-rerank` router uses four query probes and compact page summaries to shortlist candidates. The full rerank path scores candidate keys by the normalized attention probability mass they receive. One relevant page can return even if the rest of the file stays in RAM. Large new input spans take a shorter route on the supported Qwen hybrid architecture. The leading recurrent blocks and the first full-attention query projection supply an early ranking, while short recall questions retain the richer layer evidence.
 
-The measured configuration uses **65,536 hot tokens and 262,144 total context capacity**. Turbo4 is used for the target K/V, its offloaded page storage, and native MTP K/V. MTP keeps its own full-context KV allocation on the GPU.
+**A promotion becomes visible after the copy completes.** ACO authenticates the sequence, page generation and content version before publishing the new physical mapping. It holds the chosen historical pages stable during generation and MTP verification. In one live coding turn at **163,744 occupied tokens**, the router ranked logical page 266 first, loaded it into slot 40 and recorded its use by both target and MTP continuation graphs. The reply generated **1,370 tokens at 68.41 tok/s**, with zero further promotions during decode. [Live promotion record](../ACO_ARTICLE_20261111.json)
 
-For this model's geometry, the 64K hot target-KV payload occupies approximately **1.03 GiB**, compared with **4.125 GiB** for 256K of fully GPU-resident target KV. That is **75% less GPU memory for the target-KV payload**.
+**Cold-file recall works through ordinary chat.** In a separate test, the model first read a C++ source file, then received 96K tokens from other files and an unrelated question. At 133,777 occupied tokens, the user asked for an optimization to the original function without resending the source. Its relevant page was cold before the request. The server promoted it, published it and used it for target attention. The generated replacement compiled unchanged and passed ten differential checks. The measured transfer of eight page bundles (33 MiB) took **5.1 ms**. Ranking the keys took **775 ms**, and the first generated token arrived in **2.78 s**. These measurements distinguish the copy from the rest of turn setup. [Recall, code checks and turn timings](../NATURAL_FILE_PROMOTION_20261104.md)
 
-The full history can remain much larger than the GPU cache because target attention operates on the selected GPU working set. The model weights and attention computation stay on the GPU.
+## Preserving instructions, tools and speculative state
 
-## Ranking: choosing which history deserves GPU space
+A conversation includes different kinds of history. ACO protects initial system and developer instructions and tool definitions, prioritizes a small latest user goal, and retains a contiguous recent exchange within the hot budget. That keeps a tool call alongside its result. Older history remains eligible for attention-based selection.
 
-Ranking is the intelligence behind the cache. ACO uses the incoming query's attention evidence to find useful historical pages, then combines that evidence with the context needed to keep the conversation coherent.
+The server follows source-message roles through Qwen's native chat template. This matters when the template wraps tool output in user-like delimiters or when a source file contains literal role markers. A second render on the CPU locates message boundaries with temporary markers. Removing them must reproduce the original prompt byte for byte before the server uses those offsets. The model receives the original prompt. For a tool continuation, the query ends at the assistant-response boundary, after the tool results.
 
-The `probe-rerank` route first uses **four query probes** and compact page summaries to produce a bounded shortlist. It then evaluates keys for shortlisted candidates to refine their page scores. The fuller rerank path measures normalized attention probability mass: how strongly the query attends to a page's keys, including peak and mean evidence across its layer plans. A coarse nomination alone is insufficient to authorize a promotion.
+The active write page stays writable even if it also contains history. Long outputs use a rolling generation window. With 64K hot, its automatic budget is 16K. Older completed output pages can be sealed and recycled while protected instructions remain resident.
 
-For large input spans on the supported Qwen hybrid architecture, a faster route runs the leading recurrent blocks and the first full-attention layer's query projection against isolated routing state. That supplies an early-layer ranking approximation before the main target prefill. Short recall questions retain richer all-layer evidence. This keeps bulk ingestion efficient while spending more semantic work where a short question may need a specific old detail.
+MTP keeps its own full-context Turbo4 KV on the GPU. When pages move, newly written target rows must be visible to packed attention, causal positions must agree with the relocated rows, and the draft must consume the target hidden state from the correct token. ACO coordinates the target, recurrent and draft state on rollback. A cached query that needs reevaluation invalidates its old draft carry before the server processes earlier positions. The ten-turn tool test exercised these boundaries beyond the hot cache. [Implementation guide](../../../../docs/aco.md) · [Tool and MTP validation](../ACO_ARTICLE_20261111.json)
 
-The ranking operates on KV keys, query positions and page summaries. A source file may span several pages, and the relevant section can return without making the whole file hot. Before a selected page can be used, ACO checks its sequence, page generation, content version and summary identity, so an old routing result cannot accidentally name a GPU slot that has since been reused.
+## GPU MTP also speeds up conventional CPU offload
 
-## Promotion and eviction: prepare the turn, then generate
-
-When ranking chooses a cold page, ACO locates its host-backed KV and schedules a **host-to-device promotion**. The upload uses bounded staging and asynchronous transfers. The new GPU mapping becomes visible only after the copy completes and its page identity is checked again. Target attention then consumes that published mapping.
-
-In the other direction, eviction chooses pages whose contents are safely backed in RAM and whose GPU users have finished. Protected instructions, selected history and active write pages are excluded from ordinary victims. New input can occupy recycled slots while older completed pages remain retrievable from RAM.
-
-**The data movement itself is small enough to be measured in milliseconds.** In a measured source-file recall run, a batch of eight complete page bundles transferred **33 MiB**, with about **5.1 ms recorded in the page-transfer component**. Ranking and question evaluation are additional turn-setup work. The important scheduling decision is that historical selection is settled at the turn boundary and frozen through generation, including MTP verification. Cold-page ranking is not repeated for every generated token. [File-recall measurement](../NATURAL_FILE_PROMOTION_20261104.md).
-
-Generated output has its own rolling window. Older completed output pages can be sealed and recycled as a long answer advances. With 64K hot context, the automatic window is **16K tokens**; a client's 24K output ceiling does not reserve 24K of VRAM or take that much history out of attention for a short reply. A protected instruction page can remain resident while later output pages continue cycling through the remaining slots.
-
-## Preserving the control state of a long coding session
-
-A coding agent needs more than the latest file contents. It must retain the instructions, tool schemas, current task, preceding tool invocation and enough recent conversation to know what to do next.
-
-ACO protects the **initial system/developer instructions and tool definitions**, prioritizes a small latest user goal, and retains a **contiguous recent conversation window** within the admitted hot budget. Keeping that window coherent preserves the relationship between a tool call and its result. Older pages still compete through attention ranking, and space remains reserved for incoming writes and output.
-
-The implementation follows the **original message roles through the model's native chat template**. This matters because Qwen templates can wrap tool results in user-like delimiters. A file may also contain literal role markers. ACO maps verified source-message ranges to their actual token positions, keeping separate tool rounds and parallel tool results distinguishable without changing the prompt sent to the model.
-
-A separate CPU template render locates those source ranges with temporary markers. Removing the markers must reproduce the original prompt byte for byte before the offsets are accepted. The model receives the original prompt, while the cache controller gets reliable boundaries for the real user request and tool interaction.
-
-For a tool continuation, the query extends through the tool-result closure and the native assistant-response boundary. The routing decision therefore belongs to the point where the assistant is about to act. A partial page shared by history and the new query remains writable; it is not accidentally frozen as old history. These boundaries prevent stale tool state and avoid allocation failures when a long answer rolls beyond its initial output window.
-
-The protection and budgeting use bounded host metadata and the admitted hot capacity. They introduce no second KV pool or generation-token routing pass.
-
-## Keeping native MTP accurate across a changing cache
-
-**Multi-token prediction** lets a draft head propose several upcoming tokens for the target model to verify together. ACO keeps that draft head's full-context Turbo4 KV on the GPU, independently of the target's hot/cold placement. The measured configuration uses **n-max=2**.
-
-The difficult part is keeping the state consistent. Newly written target KV must be visible before a packed attention view reads it. Native token positions, causal masks and valid rows must still agree after page relocation. The historical selection used for target generation stays frozen through speculative verification.
-
-When a proposal is rejected or a query must be replayed, the target, draft and recurrent state must return to a compatible frontier. MTP also carries a target hidden state into its next draft step. Rewinding an otherwise identical cached query invalidates the old prompt-frontier carry before earlier rows are evaluated; a coordinated checkpoint can then restore its matching state. This prevents an apparently valid cache from feeding the draft head state from the wrong point in the conversation.
-
-Those consistency rules preserve the benefit of speculation while pages move. In a recent ten-turn repository/tool validation, all **10 file reports were correct through 83,656 occupied tokens**, beyond the 64K hot cache, and MTP accepted **218 of 224 drafted tokens: 97.3%** across that run.
-
-## A promotion observed in a live coding session
-
-The same behavior is visible during ordinary agent work. At **163,744 occupied tokens**, a live request selected **logical page 266**, covering token positions **68,096–68,351**, while processing a query at position **162,366**. That page was cold and backed by system RAM.
-
-The recorded chain shows the selector ranking it **#1**, authenticating it, completing the host-to-GPU copy, publishing **GPU slot 40**, and recording its use in both the target and MTP continuation graphs. The transaction moved a **33 MiB bundle**. The turn generated **1,370 tokens at 68.41 tok/s**. [Live promotion and validation record](../ACO_ARTICLE_20261111.json).
-
-The client continued using normal messages and tools; the page movement happened inside the server. That is the usability goal: retain a large working history, retrieve useful cold context as the conversation changes, and keep generation responsive after crossing the GPU hot-cache boundary.
-
-The implementation remains selective attention, with query-dependent page choices. The setup guide covers its paging, ranking, GPU attention and state-consistency paths. [ACO implementation and configuration](../../../../docs/aco.md).
-
-## GPU MTP also makes CPU offload faster
-
-A related addition improves conventional CPU KV offload. The branch adds **independent native-MTP KV placement**, exposed through `--spec-draft-kv-device gpu`, so the target KV can remain in CPU RAM while Turbo4 draft KV stays on the GPU.
-
-The master native-MTP control inherits the target's CPU KV placement. The graph shows how the independent GPU placement changes its decode performance.
+The branch exposes independent MTP KV placement through `--spec-draft-kv-device gpu`. On the tested master build, native MTP inherits the CPU target KV placement. Giving the draft its own Turbo4 GPU cache raises Python decode from **15.12 to 17.68 tok/s** around 64K, and from **10.12 to 12.02 tok/s** around 128K. The corresponding Bash gains are **10.5% and 17.6%**. The ACO comparisons above use the faster CPU configuration.
 
 ![CPU KV offload with GPU-resident MTP compared with master native MTP](aco-figures/figures/06_cpu_mtp_placement.png)
 
-Around 64K context, the Python prompt improves from **15.12 to 17.68 tok/s**, a **16.9% gain**. Around 128K, it improves from **10.12 to 12.02 tok/s**, an **18.8% gain**. The Bash prompt gains **10.5%** around 64K and **17.6%** around 128K.
+With MTP off, ACO produces **37.45–37.57 tok/s** across the three prompts at 256,000 occupied tokens. CPU KV offload gives roughly **3 tok/s** at that point. On Python, enabling MTP takes ACO from **37.51 to 61.13 tok/s**. [MTP-off and MTP-on comparison graphs](aco-figures/GALLERY.md)
 
-The main ACO comparison already uses that faster CPU-offload configuration. ACO then moves the active target-attention pages onto the GPU, producing the much larger gains across the long-context curve.
-
-## MTP off shows the underlying offload advantage
-
-![Maximum decode speeds without MTP across context lengths](aco-figures/figures/07_non_mtp_context_comparison.png)
-
-With MTP disabled, ACO reaches **37.5 tok/s** across all three prompts at 250K occupied tokens, compared with approximately **3 tok/s** for CPU KV offload. That is **12.6× CPU-offload speed**. With MTP enabled, the same long-context Python benchmark rises to **61.13 tok/s**, which is why the main results use MTP throughout.
-
-## Loading the repository stays fast, too
+## Prefilling a repository
 
 ![Backend prefill speed with MTP enabled across context lengths](aco-figures/figures/09_prefill_mtp_on_context.png)
 
-The prefill curve uses mapped chunks of fresh repository content, added progressively to an occupied context. With MTP enabled, ACO starts at **1,402 tok/s**, measures **817 tok/s around 64K**, and finishes near 256K at **614 tok/s**. At the 64K scale, the full-GPU curve measures **559 tok/s**. These are model prompt-stage rates for the new input chunks. The final ACO append also measures **603 net-new tokens/s over the complete request wall time**.
+Each append brings in new mapped repository content. ACO processes the first 8K append at **1,402 tok/s**, reaches **817 tok/s** around 64K, and finishes at **614 tok/s** near native 256K. The full-GPU curve measures **559 tok/s** around 64K. These are backend prompt-stage rates. Counting only new tokens over the whole client request, the final ACO append delivers **603 tok/s**. [Prefill curve and source data](aco-figures/README.md)
 
-## Hardware and benchmark settings
+## A million tokens with YaRN and 64K hot
 
-The machine has an **RTX 4080 16GB, Ryzen 7950X3D, and 64GB of RAM**, running Linux. The model is **Qwen3.8-27B UD-IQ4_XS**.
+The same RTX 4080 served Qwen3.8-27B UD-IQ3_S at **1,048,576 allocated tokens** with **65,536 hot**, **4× YaRN** and **GPU Turbo4 MTP with a maximum draft length of three**. The client grew one conversation with new repository chunks, ran all three prompts at each checkpoint, and ended at **1,028,005 occupied tokens**. Here are the high-context measurements with reasoning off.
 
-The benchmark uses batch/microbatch **1024 / 256**, one sequence, 16 CPU threads, flash attention, greedy sampling, and seed 42. Native MTP uses a maximum draft length of two. Each prompt has a 40-token warmup and three measured repetitions with a **400-token output budget**.
+| Occupied tokens before prompts | Python decode (tok/s) | mmap decode (tok/s) | Bash decode (tok/s) |
+|---:|---:|---:|---:|
+| 262,653 | 94.1 | 53.1 | 86.6 |
+| 526,806 | 67.9 | 72.6 | 64.5 |
+| 791,222 | 61.1 | 63.6 | 55.3 |
+| 1,026,547 | 50.8 | 54.1 | 46.6 |
 
-The GPU, ACO, and CPU comparisons use maximum measured decode speeds with reasoning off. The Prompt 1 reasoning graph compares all four reasoning settings using the same maximum-of-three measurement. The three prompts are the original Python sorted-list merge, mmap-versus-read explanation, and Bash directory watcher. Context is loaded from mapped repository chunks and retained for the prompt tests. The data files include the individual measured repetition rates and exact context positions. **1K means 1,024 tokens.**
+Each value is the median of three measured replies on IQ3_S. At the final checkpoint the target accepted **91.9%, 96.7% and 79.6%** of drafted tokens across the Python, mmap and Bash runs respectively. The IQ4_XS graphs above report peak rates for the native-context comparison. [IQ3_S results, request counts and run configuration](../iq3s-yarn1m-20261201/README.md)
 
-The accompanying graph pack includes the full curves for all three prompts, ACO with MTP on and off, all four reasoning modes for ACO Prompt 1, the CPU MTP-placement comparison, and the prefill curve. [Graphs and plotted data](aco-figures/README.md).
+YaRN scales token positions. ACO controls the placement of the resulting KV. The 1M run used `-c 1048576 --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144`. The smaller weight quantization leaves room in VRAM for both a 64K hot target pool and the full 1M draft cache, about **1.03 GiB each**. Relative to 256K with the same hot pool, the full draft payload adds **792 MiB** in VRAM. The full target backing payload grows from **4.125 GiB to 16.5 GiB** in system RAM as completed pages accumulate. [Launch guide](../../../../docs/aco.md#launch) · [KV memory breakdown](../../engineering-notes/aco-yarn-1m-feasibility-20261111.md)
 
-## The path to 1M context with YaRN
+## Extending ACO to sparse attention
 
-Qwen3.8-27B has a native context of **262,144 tokens**. Qwen recommends 4× YaRN scaling for million-token workloads. YaRN changes how attention encodes positions. ACO changes where the resulting keys and values live. Together, they give us a path to **1,048,576 allocated tokens** while keeping a 64K Turbo4 target working set on the GPU. Qwen’s serving examples use 1,000,000 tokens, and the ACO benchmark results above cover the native 256K configuration. [Qwen3.8-27B model card](https://huggingface.co/Qwen/Qwen3.8-27B#usage-guidelines) · [YaRN paper](https://arxiv.org/abs/2309.00071)
+The measured implementation serves Qwen3.8-27B. Its page store, transfer queue, eviction rules and versioned mappings can also serve a model with a different selector. A Qwen3.8-Flash-Next integration would take block choices from its native sparse indexer, fetch any missing KV pages and translate selected token positions into GPU slots. The model's sparse mask would still govern attention. Such an adapter must honor each layer's selection cadence and keep auxiliary index, recurrent and draft state consistent across rollback. A direct correctness check would compare cold-page recall against the same sparse model with fully resident KV. [Model and backend integration guide](../../../../docs/aco.md#extending-model-and-backend-support)
 
-For a future 1M trial, replace the context size in the ACO launch command with these options. Keep Turbo4 for the target and GPU draft KV, retain the model’s original RoPE geometry, and start with a fresh cache. The target and native MTP graphs use the same position scaling, and ACO ranks against keys already encoded with that scaling. Static 4× YaRN also affects short requests, so the native 256K profile remains useful. [ACO launch guide](../../../../docs/aco.md#launch)
+## Reproducing the comparisons
 
-```sh
--c 1048576 --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144
-```
+The native comparison used an RTX 4080 16GB, Ryzen 7950X3D and 64GB RAM under Linux, with batch/microbatch **1024/256**, one sequence, 16 CPU threads, flash attention, greedy sampling and seed 42. Each prompt had a 40-token warmup and three measured repetitions with a 400-token output budget. Context sizes use **1K = 1,024 tokens**. The chart data includes exact occupied counts and individual decode repetitions. [Graph pack and plotted data](aco-figures/README.md)
 
-With **64K hot target KV** and **256-token pages**, the memory audit projects the following. The 1M column is an estimate for this model and Turbo4 geometry.
-
-| KV storage | 256K | 1M estimate | Additional memory |
-|---|---:|---:|---:|
-| Hot target pool in VRAM | 1.03 GiB | 1.03 GiB | Fixed |
-| Full native MTP cache in VRAM | 264 MiB measured | 1,057 MiB | **~792 MiB VRAM** |
-| Full target page backing in system RAM | 4.125 GiB | 16.5 GiB | **12.375 GiB RAM** |
-
-The RAM row is the KV payload at full occupancy. Backing grows as pages are sealed, and metadata and runtime buffers add overhead. The ranking catalogue grows from 1,024 to 4,096 logical pages, so the GPU also needs room for its actual peak working allocations. The audited 256K run had only about **139 MiB of device memory free**. The extra draft KV alone exceeds that headroom on the tested RTX 4080. [Memory audit](../../engineering-notes/aco-yarn-1m-feasibility-20261111.md)
-
-The first step is to measure the catalogue peak and stage only the active layers’ summaries. If the full draft cache still cannot fit, the next design is to page the draft’s Turbo4 KV alongside the target. The draft would keep its own tensors while sharing the target’s turn-level page decisions. A 64K draft working set would need roughly **66 MiB of draft KV payload**, saving about **990 MiB** versus the full 1M draft cache before staging and other overhead. That design still needs implementation and a long-context test of recall, tool calls, and MTP acceptance.
-
-## Extending ACO to Flash Next and sparse attention
-
-ACO already separates the choice of **which history to use** from **how to make that history resident**. Another dense model can reuse the page store, transfer and eviction rules, and versioned GPU map once its attention layers provide compatible KV layouts, causal positions, and checkpoint behavior. The query probes used for Qwen3.8-27B are specific to its architecture.
-
-Qwen3.8-Flash-Next combines Gated DeltaNet with **Qwen Sparse Attention (QSA)**. Its native indexer already ranks blocks for each sparse attention layer. A Flash Next integration can use those block choices to identify the required host-backed pages, promote the missing pages, and translate the selected token positions into GPU slots for the existing sparse gather. ACO can fetch several nearby rows in one transfer while the model’s sparse mask still controls which rows participate in attention. [Qwen3.8-Flash-Next model card](https://huggingface.co/Qwen/Qwen3.8-Flash-Next)
-
-That division gives other sparse models the same extension point. Each model supplies its own selection and attention operation. ACO supplies residency and transfers. Native sparse selection can change from one query token or layer to the next. The integration needs to batch and reuse page fetches while honoring those choices at their native cadence. Flash Next’s auxiliary index, causal positions, and any draft or recurrent state must stay consistent as physical slots change and a sequence rewinds. The first correctness check is whether a cold-page recall agrees with the same sparse attention running fully resident, including after speculative rejection. The existing Qwen3.8-27B benchmarks cover the dense-attention path.
-
-## Open code
-
-ACO makes a larger working history practical on a 16GB desktop GPU while keeping code generation close to GPU speed.
-
-The branch, setup guide, and benchmark material are available publicly. [ACO source](https://github.com/vanwho/buun-llama-cpp/tree/plan/attention-aware-kv-paging) · [Setup guide](../../../../docs/aco.md).
-
-This builds on Buun/spiritbuun's work and llama.cpp. Credit also goes to the Qwen team, Daniel Han, Unsloth AI, and the NVIDIA CUDA ecosystem. [Buun](https://github.com/spiritbuun/buun-llama-cpp) · [llama.cpp](https://github.com/ggml-org/llama.cpp) · [Daniel Han](https://www.linkedin.com/in/danielhanchen) · [Unsloth AI](https://www.linkedin.com/company/unsloth/) · [NVIDIA AI](https://www.linkedin.com/showcase/nvidia-ai/).
+Thanks to Buun/spiritbuun and llama.cpp for the runtime, the Qwen team for the model, Daniel Han and Unsloth for the quantizations, and the NVIDIA CUDA ecosystem. The branch and launch guide are public. [ACO source](https://github.com/vanwho/buun-llama-cpp/tree/plan/attention-aware-kv-paging) · [Setup guide](../../../../docs/aco.md) · [Buun](https://github.com/spiritbuun/buun-llama-cpp) · [llama.cpp](https://github.com/ggml-org/llama.cpp) · [Unsloth](https://huggingface.co/unsloth)

@@ -1,6 +1,6 @@
-# ACO graphs and captions
+# Native 256K performance figures
 
-Maximum decode results from the three prompt benchmarks with a 400-token output budget. Each point uses the fastest of three measured repetitions. Configuration comparisons use reasoning off, and the ACO Prompt 1 reasoning graph covers off, low, medium, and xhigh. The final prefill figure follows fresh repository chunks.
+The eleven charts compare Qwen3.8-27B UD-IQ4_XS on an RTX 4080. GPU, ACO and CPU identify the placement of the target KV. Decode runs used a 400-token output budget. Each point uses the fastest of three measured repetitions. Configuration comparisons use reasoning off, and the ACO Prompt 1 reasoning graph covers off, low, medium, and xhigh. Figure 9 follows backend prefill on fresh repository chunks. The three prompts are Python sorted-list merge (P1), mmap versus read (P2) and a Bash directory watcher (P3). [Data and settings](README.md) · [Million-token IQ3_S results](../../iq3s-yarn1m-20261201/README.md)
 
 ## Maximum decode with MTP on around 64K context
 

@@ -1,8 +1,6 @@
 # Context retention priorities and future Qwen3.8-Flash-Next support
 
-Date: 2026-10-14.
-
-This is a research and design assessment, not a statement that the proposed changes are implemented. Code line references identify the source inspected during the assessment and may move as implementation proceeds.
+The current Qwen3.8-27B implementation automatically protects instructions, tool schemas and recent conversation using ordinary structured messages. It leaves space for older pages to compete on query relevance. The October 14 proposal below explores optional client hints and integration with sparse-attention models. Those are extension points. [Implemented retention policy](aco-tool-conversation-retention-20261111.md) · [Sparse model integration](../upstream/ACO_REVIEW_20261118.md#extending-attention-models)
 
 ## Recommended client/server partnership
 

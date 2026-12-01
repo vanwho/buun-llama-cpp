@@ -1,18 +1,26 @@
-# Execution evidence index
+# ACO results and benchmark evidence
 
-The current release-facing index is [INDEX_V2.md](INDEX_V2.md). This document
-is the historical foundation index; older pointers are retained for provenance.
+On a 16 GB RTX 4080, Qwen3.8-27B UD-IQ4_XS reached 79.69 decode tokens/s on
+the Python merge benchmark around 64K context with ACO and native MTP. The
+full-GPU result was 80.70 tokens/s. At 256,000 occupied tokens, ACO delivered
+61.13 tokens/s on the same prompt with 65,536 tokens of hot KV in VRAM.
+The CPU Q4_0 target-KV control with GPU MTP delivered 7.21 tokens/s. These
+are peak decode rates from three measured repetitions with reasoning off.
+[Comparison graphs and source data](publication/aco-figures/README.md)
 
-This is the foundation-series evidence index for phases 00–07. It separates
-deterministic implementation evidence and bounded CUDA checks from the model-
-backed acceptance that was deferred in Phase 06. Production-completion phases
-08–18 are now represented in `WORK_STATE.json`; phase 17 produces fresh
-benchmark evidence and phase 18 produces the benchmark-only overall-goal
-review. The historical `FINAL_ACCEPTANCE_V2.*` record is superseded and is not
-an instruction to replay old audits.
+| What the runs establish | Where to find the measurements |
+|---|---|
+| Decode across context lengths, prompt types and reasoning modes | [256K ACO curves, MTP on and off](ACO_FULL_CURVES_20261104.md) · [CPU, GPU and ACO comparison data](publication/aco-figures/data/decode.csv) |
+| Prefill speed as new repository chunks enter a growing context | [Backend prefill curves](publication/aco-figures/data/prefill.csv) · [Net-new and HTTP wall measurements](ACO_FULL_CURVES_20261104.md) |
+| A cold source page returned to VRAM and the model used it to generate working code | [Natural recall at 133,777 occupied tokens](NATURAL_FILE_PROMOTION_20261104.md) |
+| 1M-token YaRN allocation with a 64K hot window, IQ3_S weights and GPU Turbo4 MTP-3 | [Eight checkpoints, three prompts, reasoning off](iq3s-yarn1m-20261201/README.md) |
+| Per-run distributions, additional control cohorts and original test methods | [Audited comparison tables](COMPARISON_20261105/comparison-tables.md) · [Supplemental control measurements](COMPARISON_20261105/supplemental-gap-ledger.md) · [Consolidated benchmark history](PERFORMANCE_RESULTS_CONSOLIDATED_2026-10-23.md) |
 
-No result below is a release claim. External result directories are named for
-reproduction and remain outside this repository.
+## Foundation evidence, phases 00–07
+
+The following records document development of the original pager. The
+[V2 ledger](INDEX_V2.md) covers the next implementation and its tests.
+The guides above cover ACO as implemented on this branch.
 
 ## Source, state, and review package
 

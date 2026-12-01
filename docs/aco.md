@@ -1,285 +1,230 @@
-# ACO: Attention-Aware Context Offloading
+# ACO — Attention-Aware Context Offloading
 
-ACO is an experimental CUDA path for keeping a bounded target-model KV working
-set on the GPU while retaining sealed target pages in host memory. The default
-`--kv-pager off` setting uses the normal attention path. Selective attention
-is an approximation: pages outside the selected set do not contribute to that
-attention result.
+ACO lets a dense Qwen3.8-27B model use more context than its target KV cache
+can hold in VRAM. It writes new keys and values on the GPU, retains completed
+pages in system RAM, and brings relevant history back to VRAM when the
+conversation changes. Attention and native multi-token prediction (MTP) stay
+on the GPU. Applications send ordinary messages, files as text, and tool results.
+
+## Measured performance
+
+Context sizes here use 1K = 1,024 tokens. Occupancy counts tokens already in
+the conversation when a benchmark starts.
+
+With a **64K-token hot cache on a 16 GB RTX 4080**, Qwen3.8-27B UD-IQ4_XS
+nearly matched all-GPU decode speed on Python generation around 64K occupied
+tokens. ACO reached **79.69 tok/s**, all-GPU KV reached **80.70 tok/s**, and
+ordinary CPU KV offload reached **17.68 tok/s**. Beyond the 65,536-token hot window, the same prompt reached **74.20 tok/s
+with ACO versus 83.85 tok/s all-GPU at 78,848 tokens** with MTP on (88.5%
+of all-GPU speed). With MTP off at 100,352 tokens, the pair measured
+**37.53 versus 39.54 tok/s** (94.9%). At 250K occupied tokens the gap to CPU
+KV grew across all three prompts.
+
+| Task at 250K occupied tokens | ACO decode (tok/s) | CPU KV decode (tok/s) | Speedup |
+|---|---:|---:|---:|
+| Generate a Python sorted-list merge | 61.13 | 7.21 | 8.47× |
+| Explain `mmap` versus `read` | 48.83 | 5.49 | 8.89× |
+| Generate a Bash directory watcher | 55.35 | 6.50 | 8.51× |
+
+These are best-of-three decode rates with reasoning off. Model weights ran on the GPU throughout.
+The MTP-on configurations also kept Turbo4 draft KV on the GPU. GPU and ACO used
+Turbo4 target KV, and ordinary CPU offload used Q4_0 target KV. The native
+256K benchmarks also cover low, medium and xhigh reasoning. [Benchmark curves and data](../.wiretail/execution/evidence/publication/aco-figures/GALLERY.md)
+
+**One million tokens on the same GPU.** UD-IQ3_S weights and 4× YaRN supported
+a 1,048,576-token context with the same 64K hot cache. After the conversation
+reached **1,026,547 tokens**, median decode rates were **50.8 tok/s** on Python,
+**54.1 tok/s** on the explanation, and **46.6 tok/s** on Bash. This run used
+three measured repetitions per prompt, reasoning off and up to three MTP draft
+tokens per step. [1M results and per-checkpoint measurements](../.wiretail/execution/evidence/iq3s-yarn1m-20261201/README.md)
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Q[Query and page-mass evidence] --> S[Query-boundary selector]
-    S --> H[GPU-resident target pages]
-    H --> R[CUDA attention route]
-    C[Canonical sealed pages] -->|bounded promotion| H
-    H -->|clean eviction| C
-    M[Native MTP KV] -. separate allocation .-> G[GPU memory]
+    Q[Incoming query] --> S[Rank historical pages]
+    S --> H[Selected GPU working set]
+    C[Sealed pages in system RAM] -->|promote selected pages| H
+    H --> A[CUDA target attention]
+    A --> G[Generate and verify tokens]
+    M[Full-length GPU MTP draft KV] --> G
 ```
 
-Target K/V is divided into logical pages. The pager keeps a bounded hot set on
-the GPU, while canonical sealed pages and their metadata live in pageable host
-memory. A pinned transfer ring stages bounded copies. Clean eviction can drop
-device residency after host backing and the routing summary are current. The
-pager does not own recurrent state or native MTP K/V; native MTP uses a separate
-full-context allocation when enabled.
-
-Attention evidence and retrieval determine which history pages are selected at
-a query boundary. The selected history is frozen for that turn. A page being
-resident is not proof that a particular attention operation read it; residency,
-selection, and actual kernel execution are separate facts. For an eligible
-CUDA shape, execution can use contiguous dense Flash Attention, a packed
-selected-page view followed by mature Turbo4 Flash Attention, or the direct
-paged Turbo4 kernel. `selected_reference` is an explicit correctness
-diagnostic. It is not an automatic fallback and its timing is not performance
-evidence.
-
-## Supported shape and limits
-
-The validated Qwen3.8-27B configuration uses 256-token pages, 16 full-attention
-layers, four KV heads, K/V width 256, and Turbo4 K/V (4.125 bits/value). A
-complete cross-layer target page is 4,325,376 encoded bytes (4.125 MiB). The
-current execution boundary is causal CUDA attention with one sequence.
-Qwen3.8-Flash-Next (`qwen4exp`) and Qwen3Next are outside this boundary.
-
-Selective routing can differ from full-context dense output and needs
-model-and-prompt quality evaluation. It is not dense-equivalent. CUDA
-correctness for a selected route does not establish output quality relative to
-dense attention. Likewise, a page being GPU-resident does not establish that
-it was attended in a measured request.
-
-The hot-page count is a cap resolved against the target context and runtime
-memory ledger. GPU memory must also fit model weights, graph and scratch space,
-recurrent state, transfer staging, and any native MTP allocation. Host RAM must
-fit the sealed-page backing and metadata. Pinned memory is separately bounded
-by the transfer ring. `--fit off` disables automatic fitting; use it only when
-you have checked the complete allocation on the target device. Unsupported
-shapes, missing host backing, stale identities, unsafe eviction, or inadequate
-capacity are refused rather than routed through CPU Turbo4 attention.
-
-The available modes are `off`, `observe`, `selective`, and `exact`. `off` is
-the normal dense path. `observe` collects pager evidence without selective
-eviction. `selective` enables the supported selective route. `exact` requires
-its exact-mode invariants and fails closed when they are not met. The optional
-`--kv-router probe-rerank` selects query-boundary reranking; the default is
-`legacy`.
+- **Write and evict.** Each logical page holds 256 token positions. Once a page
+  is sealed, a bounded pinned ring transfers its KV to system RAM. After its
+  backing and summary are current and outstanding GPU reads finish, the pager
+  can reuse the physical GPU slot. The page retains its logical positions and
+  contents in RAM.
+- **Rank and promote.** At the query boundary, `probe-rerank` uses query probes
+  and compact page summaries to shortlist history, then scores candidate keys.
+  Selected cold pages return across all target attention layers. The server
+  checks sequence, generation and content identity and publishes the mapping
+  after the GPU copy completes. A model-backed recall turn moved eight pages
+  (33 MiB) in **5.1 ms of measured transfer time**. [File recall and timings](../.wiretail/execution/evidence/NATURAL_FILE_PROMOTION_20261104.md)
+- **Generate.** The server freezes selected history through decode and MTP
+  verification. For supported shapes CUDA uses contiguous dense Flash Attention,
+  a packed selected-page view with Turbo4 Flash Attention, or direct paged
+  Turbo4 attention. Selective attention uses the chosen pages, so its outputs
+  can differ from dense attention over the entire history. The explicit
+  `selected_reference` route is for implementation diagnostics.
+- **Keep the draft in step.** The native MTP cache has its own full-length GPU
+  allocation. The target, draft carry, and recurrent state rewind together
+  when a changed attention view requires replay. On a live coding request at
+  163,744 occupied tokens, the server ranked a cold page first, copied it from
+  RAM and used it in the target and draft graphs. The reply generated 1,370
+  tokens at **68.41 tok/s**. [Recorded promotion and graph use](../.wiretail/execution/evidence/ACO_ARTICLE_20261111.json)
 
 ## Automatic attention reuse
 
-For text chat, ACO obtains source-message ranges from the rendered template,
-including templates which wrap tool results in user-role delimiters. Temporary
-markers are used only in a separate CPU template render: they are removed and
-the result must exactly match the original prompt before any range is accepted.
-The model receives the original prompt. Literal role delimiters in files and
-repeated text cannot select an older question. Consecutive tool results form the
-current query; a tool continuation does not restart routing from token zero.
-Unsupported ambiguous chat layouts are reported explicitly instead of silently
-treating the whole conversation as a new query.
+**Chats and tool calls.** The server locates source messages in a separate CPU
+render of the chat template, checks that removing its markers reproduces the
+original bytes, and feeds the original prompt to the model. Literal role
+delimiters inside a file cannot impersonate a new turn. Consecutive tool
+results retain the invoking assistant turn and the boundary where the next
+assistant response begins. Clients should forward the conversation intact.
+Changed file contents are new input even when the file name stays the same.
 
-The initial instruction prefix, including system/developer instructions and
-tool schemas, remains in GPU attention. A small latest user goal and a contiguous
-recent resident conversation receive an additional allowance of at most half of
-the admitted hot pages, after reserving space for the current query and generation.
-The suffix is fitted newest-first to the actual history budget; a portion of that
-budget remains available for attention-ranked older pages. Already-cold recent
-messages remain ranking candidates rather than causing a second transfer path.
-Retention is bounded host metadata, evaluated at request boundaries; it does not
-allocate another K/V pool or add a generation-token synchronization. Protected
-pages participate in the existing authenticated transfer/publication path.
-An instruction prefix which cannot fit together with the required write space
-produces a capacity error rather than being silently evicted. The configured
-hot-page count is a maximum; actual admission may be smaller.
+**Protecting instructions and recent work.** The initial system/developer
+instructions and tool definitions remain in GPU attention. After reserving
+space for the current query and output, ACO gives a short latest user goal and
+recent contiguous resident conversation up to half of the admitted hot pages.
+Older pages compete on attention score. The automatic rolling output window
+uses one quarter of admitted hot capacity, capped at 16K tokens and reduced
+when the instruction prefix needs space. Long replies recycle sealed output
+pages. If the protected prefix and required writes cannot fit together, the
+server reports a capacity error. In a ten-turn coding-agent check, all ten
+file reports were correct through 83,656 occupied tokens and MTP accepted
+218 of 224 drafted tokens. [Tool-conversation results](../.wiretail/execution/evidence/ACO_ARTICLE_20261111.json)
 
-Automatic generation-tail sizing uses one quarter of admitted H, capped at
-16K tokens, inside the existing hot pool and reduced if required to retain the
-instruction prefix. It is a rolling answer/reasoning window, not a full output
-reservation: long answers recycle sealed older output pages. A large client
-output ceiling therefore does not shrink historical attention for a short tool
-reply. Explicit generation-tail settings take precedence. This changes no total
-K/V or scratch allocation.
-The generation allowance is a rolling current-query/output window. Query pages
-which fit that window are not charged again to the historical allowance; only
-query pages beyond the window reduce it. Physical target admission still checks
-the complete resident set against H.
+**Ingesting new context.** When the entire request, its bounded output and
+draft lookahead fit hot and the cached prefix is valid, prefill consumes the
+full causal GPU view in one pass. For larger requests ACO tracks the selected
+history and rolling query window. A bounded record on the host identifies
+which page contents the graph used. Relocating identical history permits
+reuse. A changed historical selection or content requires replay from the
+query boundary. This check operates at the turn boundary.
 
-Selective ACO handles ordinary requests without an ingestion mode or file
-classification. Existing prefix caching and authenticated message boundaries
-remain the source of token continuity and query positions. A changed file is
-new text, regardless of its name; no file registry or content hashing is added.
+With `probe-rerank`, a supported single-sequence Qwen35 hybrid request larger
+than one configured batch can prepare history before the main prefill. The
+server runs the leading recurrent blocks and first full-attention query
+projection on isolated state. Four query probes rank candidate keys in that
+layer. The server promotes the chosen page bundles, then runs the full target
+prefill under the resulting map. The leading state is about 9.35 MiB for this
+model and shares graph scratch. Short recall questions retain the all-layer
+scoring path.
 
-Clients and gateways must forward the conversation intact for native context
-growth. ACO moves KV between GPU and host RAM; an external history budget that
-deletes messages or substitutes retrieved summaries changes the conversation
-before ACO can use it. Native prefix reuse and session serialization are
-separate from such text rewriting.
+## Supported shape and limits
 
-When the complete request, its bounded output and speculative lookahead fit
-the admitted attention capacity, ACO checks that the existing causal prefix
-has valid GPU-resident rows with consistent ownership and representation.
-It then consumes the full causal view through prefill, decode and native MTP,
-using the existing CUDA dense/packed/direct machinery as appropriate. It skips
-query routing and avoids a second pass when the completed view is certified.
-An unbounded output request or incomplete/cold prefix retains selective routing.
-Eligibility is rechecked after cache restoration before the query is evaluated.
+The validated configuration is **Qwen3.8-27B, one CUDA GPU, one causal
+sequence, Turbo4 target K/V, and 256-token pages**. Its 16 full-attention
+layers have four KV heads and a key/value width of 256. At 4.125 bits per
+encoded value, one cross-layer target page uses 4.125 MiB. A 64K hot set
+therefore uses about **1.03 GiB of target KV payload**. Full target KV backing
+in host RAM is **4.125 GiB at 256K** or **16.5 GiB at 1M**, plus metadata and
+runtime buffers. Target backing grows as pages seal.
 
-For larger requests, the first query pass and replay/generation use one R+Q
-rule: selected prior history R plus the bounded recent current-message/output
-window Q. Selector nominations are ranking evidence, not a second provisional
-attention policy. Actual successful prefill submissions establish a bounded
-CPU metadata certificate of historical page identities, content versions and
-causal query coverage. Commit fences those graphs before trusting the certificate.
-Physical relocation, table epochs and invisible future pages do not force
-replay. Normal Q-window rollover is allowed; a changed/missing historical page,
-unproven coverage, content edit or representation change retains replay.
+GPU sizing also includes the model weights, graph and scratch buffers,
+recurrent state, transfer staging, and optional full-context draft KV. The
+1M IQ3_S configuration allocated about **1,056 MiB for the GPU draft KV** in
+addition to the 64K target pool. The server resolves `--kv-hot-pages` against
+the requested context and available device memory. Check the startup
+`pager preallocation plan` for the admitted physical pages and rows.
 
-For tool continuations the query includes the native assistant response boundary,
-not only the final code token in a tool payload. The retained conversation also
-includes the assistant invocation which produced the result. Existing view
-certificates avoid replay when the selected history is unchanged. This does not
-add routing work during generation.
-
-For supported single-sequence text Qwen35 hybrid requests using
-`--kv-router probe-rerank` and larger than one configured batch, ACO can prepare
-history before the real target prefill. An
-internal graph runs only the leading recurrent blocks and first full-attention
-layer's Q projection, using an isolated active recurrent state. Four bounded
-query probes rank compatible keys in that source layer; the existing
-authenticated transaction promotes complete logical page bundles across all
-target attention layers. Target prefill then runs once under the frozen map.
-This is an early-layer ranking approximation, explicitly distinguished from
-all-layer exact-key mass. It does not duplicate model weights, full-context KV,
-MTP state or prompt-length hidden activations. For the documented model its
-persistent leading state is about 9.35 MiB; graph scratch is shared.
-
-Short recall questions keep all-layer query evidence: a matched test found a
-retrieval miss when using the early proxy for those questions. Unsupported
-architectures/owners keep their existing path, including native sparse
-indexers. These decisions are automatic and do not introduce an API ingestion
-mode or depend on file names. A failure before publication discards provisional
-scratch state; a failed publication fails the request rather than mixing maps.
-
-Recurrent state and native-MTP carry remain live when reuse is proven. Required
-replay still uses the existing joint checkpoint/restore path. Cached user-span
-rows that lack a certificate for the new request are evaluated from the existing
-user seam so a partial cached query cannot bypass its checkpoint or proof.
-Exact attention retains its existing full-coverage contract, and pager-off and
-observe requests retain their existing behavior.
-
-No tensor readbacks, additional model pass, per-file lookup or generation-token
-trace is used for the all-hot certificate decision. The early path adds only
-its leading-block prepass, not a second full-model pass. Certificate storage is bounded by the hot-page
-capacity and uses host metadata; it does not copy K/V or allocate GPU buffers.
-
-## Extending model and backend support
-
-- `llama_kv_pager` owns logical page identities, residency and map versions.
-  `llama-kv-residency-transaction` owns transfer and publication ordering.
-  `llama_kv_cache` binds that map to the actual target layer tensors. Publish a
-  new map only after the relevant state has arrived, and invalidate it when the
-  owning sequence or page content changes.
-- `llama-kv-router-job` consumes query evidence and produces page candidates.
-  Model graphs own query capture and recurrent state. Keep model-specific probe
-  selection and checkpoint logic at that boundary so the pager stays independent
-  of the source of the candidates.
-- `llama-kv-attention-execution` describes the logical attention view. The graph
-  builds its physical view, and the backend checks the layout and executes the
-  kernel. The current direct CUDA route, encoded row copies, and key scoring
-  use the Buun Turbo4 representation.
-
-To add a dense model, establish its layer geometry, cache ownership and replay
-semantics before enabling it in `llama_context::validate_kv_pager_capability`.
-Verify the no-paging path, partial pages, graph reuse after a map change, and
-checkpoint/rollback with speculation on and off. Hybrid models also need
-recurrent state to advance and rewind with the selected query.
-
-The `qwen4exp` implementation has dense and sparse attention paths. Flash Next
-uses Qwen Sparse Attention, with auxiliary index state owned by
-`llama_memory_hybrid_idx`. A future sparse route
-should take candidates from the native indexer, preserve absolute position and
-causal visibility, and resolve candidate rows through the published map. The
-per-layer sparse gathers and any retained position/index state must move or
-invalidate consistently with target KV. Enabling the existing Qwen35 selector
-for that model would leave these contracts unimplemented.
+| Pager mode | Use |
+|---|---|
+| `off` (default) | Ordinary dense attention |
+| `selective` | Attend to selected hot history and the current query |
+| `observe` | Collect pager evidence while retaining dense attention |
+| `exact` | Require exact-mode coverage and reject incomplete views |
 
 ## Build
 
-Use the CUDA toolkit and CMake versions required by
-[`docs/build.md`](build.md#cuda). Configure a Release build for the local CUDA
-architecture and build the server:
+Configure a CUDA Release build for the local GPU, then build the server.
+[CUDA build prerequisites](build.md#cuda)
 
 ```bash
-cmake -B build-aco \
-  -DGGML_CUDA=ON \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_CUDA_ARCHITECTURES=native
-cmake --build build-aco --target llama-server -j16
+cmake -B build-aco -DGGML_CUDA=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=native
+cmake --build build-aco --target llama-server --parallel 16
 ```
-
-The resulting executable is `build-aco/bin/llama-server`. Use a supported
-CUDA device and a Qwen3.8-27B GGUF with the documented KV geometry. The
-generic build command does not imply that every CUDA card can hold a particular
-model, hot set, or MTP allocation.
 
 ## Launch
 
-The following is a validation configuration for a CUDA device with enough
-memory for the complete model, runtime, a 64K-token target hot set, and
-full-context native MTP. It is not a universal preset. With 256-token pages,
-`--kv-hot-pages 256` caps the target hot set at 65,536 tokens. A model path and
-API-key file must be supplied by the operator:
+The following settings run native 256K context with 64K hot target KV and GPU
+MTP. Supply a local GGUF and a private API-key file containing one key per
+line. The server binds to loopback. `--fit off` keeps layer placement fixed,
+so the weights and runtime buffers must fit the chosen GPU.
 
 ```bash
-MODEL=/path/to/qwen3.8-model.gguf
+MODEL=/path/to/Qwen3.8-27B-UD-IQ4_XS.gguf
 API_KEY_FILE=/path/to/llama-api-keys
 
 build-aco/bin/llama-server \
-  -m "$MODEL" \
-  --host 127.0.0.1 \
-  --api-key-file "$API_KEY_FILE" \
-  --device CUDA0 \
-  -ngl 999 \
-  --fit off \
-  -fa on \
-  -c 262144 \
-  -b 1024 \
-  -ub 256 \
-  -np 1 \
-  -ctk turbo4 \
-  -ctv turbo4 \
-  --spec-type draft-mtp \
-  --spec-draft-n-max 2 \
-  --spec-draft-kv-device gpu \
-  -ctkd turbo4 \
-  -ctvd turbo4 \
-  --kv-pager selective \
-  --kv-router probe-rerank \
-  --kv-page-size 256 \
-  --kv-hot-pages 256 \
-  --no-context-shift \
-  --ctx-checkpoints 0 \
-  --cache-ram 0 \
-  --no-cache-idle-slots
+  -m "$MODEL" --host 127.0.0.1 --api-key-file "$API_KEY_FILE" \
+  --device CUDA0 -ngl 999 --fit off -fa on -np 1 \
+  -c 262144 -b 1024 -ub 256 -ctk turbo4 -ctv turbo4 \
+  --spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-kv-device gpu \
+  -ctkd turbo4 -ctvd turbo4 \
+  --kv-pager selective --kv-router probe-rerank --kv-page-size 256 --kv-hot-pages 256 \
+  --no-context-shift --ctx-checkpoints 0 --cache-ram 0 --no-cache-idle-slots
 ```
 
-For a smaller smoke configuration, use `-c 8192 --kv-hot-pages 16`, omit the
-native-MTP options, and make sure the model itself fits the selected device.
-This still requires the documented model geometry; it does not establish
-quality or speed for a full-context run.
+For the **1M YaRN profile**, start a fresh server with the IQ3_S GGUF. This
+uses the same 64K target pool and batch sizes, and increases MTP depth to
+three. The benchmark used reasoning off on each request.
 
-For API-key setup, choose a private file containing one key per line and pass
-its path through `--api-key-file`. Keep the server bound to `127.0.0.1` unless
-you have separately configured network access and authentication.
+```bash
+MODEL=/path/to/Qwen3.8-27B-UD-IQ3_S.gguf
+API_KEY_FILE=/path/to/llama-api-keys
+
+build-aco/bin/llama-server \
+  -m "$MODEL" --host 127.0.0.1 --api-key-file "$API_KEY_FILE" \
+  --device CUDA0 -ngl 999 --fit off -fa on -np 1 \
+  -c 1048576 --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144 \
+  -b 1024 -ub 256 -ctk turbo4 -ctv turbo4 \
+  --spec-type draft-mtp --spec-draft-n-max 3 --spec-draft-kv-device gpu \
+  -ctkd turbo4 -ctvd turbo4 \
+  --kv-pager selective --kv-router probe-rerank --kv-page-size 256 --kv-hot-pages 256 \
+  --kv-pin-recent 0 --kv-safety-headroom auto \
+  --no-context-shift --ctx-checkpoints 0 --cache-ram 0 --no-cache-idle-slots
+```
 
 ## Validation
 
-The deterministic pager, residency, routing, attention and speculative state
-regressions live in `tests/`; the CUDA route is also covered by
-`test-cuda-fattn-paged-turbo4`. For a model-backed smoke, load a source fact,
-append unrelated content until its page becomes cold, and ask for the fact
-without adding it to the new turn. Record the actual host-to-device completion,
-map publication, target use and answer. These measure different parts of the
-route. For speed comparisons, report the occupied context and admitted hot
-pages alongside KV types, draft placement and the attention route.
+The pager, residency, routing, attention and speculative-state regressions
+live in `tests/`. `test-cuda-fattn-paged-turbo4` exercises the CUDA attention
+route. For a live recall check, load a source fact, append unrelated content
+until its page is cold, then ask for the fact without resending the source.
+Record the answer and track the same logical page from host backing through
+GPU transfer, mapping publication and target use. A residency snapshot alone
+cannot identify which page served an answer.
+
+For speed measurements, append mapped, non-overlapping repository chunks to
+one conversation and record occupancy as it grows. Report fresh-token prefill
+and decode separately. Identify the model quant, admitted hot pages, target
+and draft KV types, batch sizes, MTP depth and reasoning mode alongside the rates.
+
+## Extending model and backend support
+
+The implementation separates three responsibilities.
+
+- `llama_kv_pager` owns logical identity and residency.
+  `llama-kv-residency-transaction` orders transfers and map publication.
+  `llama_kv_cache` binds that map to target layer tensors.
+- `llama-kv-router-job` produces page candidates. Model graphs own query
+  capture, recurrent state and checkpoint semantics.
+- `llama-kv-attention-execution` describes the logical attention view. The
+  graph builds its physical view and the backend executes it. The direct CUDA
+  kernel, encoded row copies and key scoring use Buun's Turbo4 representation.
+
+For another dense architecture, establish layer geometry, cache ownership and
+replay semantics before enabling it in `llama_context::validate_kv_pager_capability`.
+Cover partial pages, graph reuse after a map change, and checkpoint/rollback
+with speculation on and off. Hybrid models must also preserve recurrent state.
+
+Qwen3.8-Flash-Next and Qwen3Next require their own integration. Flash-Next's
+`qwen4exp` graph already has a sparse indexer, with auxiliary state owned by
+`llama_memory_hybrid_idx`. That indexer can supply candidates to the existing
+transfer and publication machinery once its sparse row gathers, absolute
+positions and index state can follow the same published map.
 
 This implementation and documentation were developed with AI assistance.

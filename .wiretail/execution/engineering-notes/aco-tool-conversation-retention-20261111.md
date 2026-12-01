@@ -1,6 +1,8 @@
 # ACO tool-conversation boundaries and retention
 
-## Observed failure
+ACO keeps system instructions and tool schemas resident while the latest user message or tool result selects older history. A native-tool run answered **10 of 10 latest-file requests correctly**, reached **83,656 occupied tokens with a 65,536-token hot window**, and accepted **218 of 224 MTP proposals**. [Validation and run details](#validation)
+
+## The tool-turn regression
 
 An OpenCode conversation became incoherent after exceeding the GPU hot window.
 The live process requested 256 pages but admitted 218: 55,808 tokens at 256
@@ -133,7 +135,7 @@ Raw artifacts remain outside Git under
 
 ## Managed deployment
 
-The existing `qwen38-aco` physical profile now uses the immutable server and
+The November 11 deployment used the immutable server and
 matching project DSOs in
 `/srv/ai/paged-kv/builds/aco-toolturn-resilience-7c9938290/bin/`.
 The loaded executable and `/proc/PID/maps` were verified. Existing ACO model
@@ -144,6 +146,6 @@ Test-owned locks and runtime service masks are removed after validation.
 
 Subsequent inspection found that the live gateway still passed client messages
 through an external history-rewriting proxy, which the direct backend smoke
-above did not exercise. That layer has now been removed from the serving path;
+above did not exercise. That layer was removed from the serving path;
 8091 is decommissioned. See [native gateway and session storage](aco-native-gateway-20261111.md)
 for the diagnosis, host changes, verification and future transparent KV resume.
