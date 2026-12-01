@@ -111,7 +111,8 @@ struct llama_cache_budget_admission_input {
     uint64_t page_tokens = VBR_GENERATION_PAGE_CELLS;
     uint64_t logical_page_count = 0; // required resolved L; zero is not configured
     uint64_t user_page_cap = 0; // optional upper bound; never increases admitted capacity
-    uint64_t diagnostic_max_pages = 0; // zero means no diagnostic cap
+    uint64_t physical_page_cap = 0; // zero means no allocator-imposed cap
+    uint64_t allocated_target_pages = 0; // fixed geometry of an existing target slab
     // The request and resolution are carried separately so a caller can prove
     // that admission did not silently shorten the requested context.  The
     // pager fills both from its resolved context; other callers may leave the
@@ -148,7 +149,12 @@ struct llama_cache_budget_admission_result {
     uint64_t allocator_guard_bytes = 0;
     uint64_t headroom_bytes = 0;
     uint64_t reserved_bytes = 0;
+    // Charges other than the target slab. May include the admitted packed
+    // workspace after sizing. Use requested_total_bytes for an explicit H.
     uint64_t charged_bytes = 0;
+    uint64_t requested_hot_pages = 0;
+    uint64_t requested_hot_bytes = 0;
+    uint64_t requested_total_bytes = 0;
     uint64_t remaining_bytes = 0;
     uint64_t target_page_bytes = 0;
     uint64_t page_charge_bytes = 0;

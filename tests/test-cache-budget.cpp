@@ -187,8 +187,41 @@ static void test_dynamic_admission_ledger() {
     CHECK(capped.refusal == llama_cache_budget_admission_refusal::none);
     CHECK(capped.admitted_pages == 5);
     CHECK(capped.unused_bytes == 3338);
+    CHECK(capped.requested_hot_bytes == 640);
+    CHECK(capped.requested_total_bytes == 1162);
+    input.physical_page_cap = 4;
+    const auto physically_capped = llama_cache_budget_admit(input);
+    CHECK(physically_capped.admitted_pages == 4);
+    CHECK(physically_capped.requested_hot_pages == 5);
+    CHECK(physically_capped.requested_total_bytes == capped.requested_total_bytes);
 
+    input.physical_page_cap = 5;
+    input.allocated_target_pages = 5;
+    input.capacity_bytes = admitted.charged_bytes + 4 * admitted.page_charge_bytes;
+    const auto cannot_shrink = llama_cache_budget_admit(input);
+    CHECK(cannot_shrink.refusal == llama_cache_budget_admission_refusal::insufficient_capacity);
+    CHECK(!cannot_shrink.accepted);
+    CHECK(cannot_shrink.admitted_pages == 4);
+    CHECK(cannot_shrink.accepted_target_tokens == 0);
+    input.allocated_target_pages = 0;
+
+    // Fixed charges exceed capacity before any hot pages can be admitted.
+    // The refusal must still report the actual demand for each explicit cap.
+    input.capacity_bytes = admitted.charged_bytes - 1;
+    const auto refused_five = llama_cache_budget_admit(input);
+    input.user_page_cap = 4;
+    const auto refused_four = llama_cache_budget_admit(input);
+    CHECK(refused_five.refusal == llama_cache_budget_admission_refusal::insufficient_capacity);
+    CHECK(refused_four.refusal == refused_five.refusal);
+    CHECK(refused_four.charged_bytes == refused_five.charged_bytes);
+    CHECK(refused_four.admitted_pages == 0);
+    CHECK(refused_four.requested_hot_pages == 4);
+    CHECK(refused_four.requested_hot_bytes == 512);
+    CHECK(refused_four.requested_total_bytes == refused_five.requested_total_bytes - 128);
+
+    input.capacity_bytes = 5000;
     input.user_page_cap = 0;
+    input.physical_page_cap = 0;
     input.mtp_tokens = std::numeric_limits<uint64_t>::max();
     const auto overflow = llama_cache_budget_admit(input);
     CHECK(overflow.refusal == llama_cache_budget_admission_refusal::overflow);

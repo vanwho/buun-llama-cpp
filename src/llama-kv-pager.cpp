@@ -1539,11 +1539,7 @@ bool llama_kv_pager_plan(const llama_kv_pager_config & config,
     admission.logical_page_count = logical;
     admission.target_page_bytes = geometry.page_bytes;
     admission.user_page_cap = config.hot_pages.automatic ? 0 : config.hot_pages.value;
-    if (resources.physical_page_cap != 0) {
-        admission.user_page_cap = admission.user_page_cap == 0
-            ? resources.physical_page_cap
-            : std::min(admission.user_page_cap, resources.physical_page_cap);
-    }
+    admission.physical_page_cap = resources.physical_page_cap;
     admission.allocation_granularity = resources.allocator_granularity;
     const auto result = llama_cache_budget_admit(admission);
     if (result.refusal != llama_cache_budget_admission_refusal::none || !result.accepted) {

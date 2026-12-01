@@ -158,9 +158,39 @@ The GPU, ACO, and CPU comparisons use maximum measured decode speeds with reason
 
 The accompanying graph pack includes the full curves for all three prompts, ACO with MTP on and off, all four reasoning modes for ACO Prompt 1, the CPU MTP-placement comparison, and the prefill curve. [Graphs and plotted data](aco-figures/README.md).
 
+## The path to 1M context with YaRN
+
+Qwen3.8-27B has a native context of **262,144 tokens**. Qwen recommends 4× YaRN scaling for million-token workloads. YaRN changes how attention encodes positions. ACO changes where the resulting keys and values live. Together, they give us a path to **1,048,576 allocated tokens** while keeping a 64K Turbo4 target working set on the GPU. Qwen’s serving examples use 1,000,000 tokens, and the ACO benchmark results above cover the native 256K configuration. [Qwen3.8-27B model card](https://huggingface.co/Qwen/Qwen3.8-27B#usage-guidelines) · [YaRN paper](https://arxiv.org/abs/2309.00071)
+
+For a future 1M trial, replace the context size in the ACO launch command with these options. Keep Turbo4 for the target and GPU draft KV, retain the model’s original RoPE geometry, and start with a fresh cache. The target and native MTP graphs use the same position scaling, and ACO ranks against keys already encoded with that scaling. Static 4× YaRN also affects short requests, so the native 256K profile remains useful. [ACO launch guide](../../../../docs/aco.md#launch)
+
+```sh
+-c 1048576 --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144
+```
+
+With **64K hot target KV** and **256-token pages**, the memory audit projects the following. The 1M column is an estimate for this model and Turbo4 geometry.
+
+| KV storage | 256K | 1M estimate | Additional memory |
+|---|---:|---:|---:|
+| Hot target pool in VRAM | 1.03 GiB | 1.03 GiB | Fixed |
+| Full native MTP cache in VRAM | 264 MiB measured | 1,057 MiB | **~792 MiB VRAM** |
+| Full target page backing in system RAM | 4.125 GiB | 16.5 GiB | **12.375 GiB RAM** |
+
+The RAM row is the KV payload at full occupancy. Backing grows as pages are sealed, and metadata and runtime buffers add overhead. The ranking catalogue grows from 1,024 to 4,096 logical pages, so the GPU also needs room for its actual peak working allocations. The audited 256K run had only about **139 MiB of device memory free**. The extra draft KV alone exceeds that headroom on the tested RTX 4080. [Memory audit](../../engineering-notes/aco-yarn-1m-feasibility-20261111.md)
+
+The first step is to measure the catalogue peak and stage only the active layers’ summaries. If the full draft cache still cannot fit, the next design is to page the draft’s Turbo4 KV alongside the target. The draft would keep its own tensors while sharing the target’s turn-level page decisions. A 64K draft working set would need roughly **66 MiB of draft KV payload**, saving about **990 MiB** versus the full 1M draft cache before staging and other overhead. That design still needs implementation and a long-context test of recall, tool calls, and MTP acceptance.
+
+## Extending ACO to Flash Next and sparse attention
+
+ACO already separates the choice of **which history to use** from **how to make that history resident**. Another dense model can reuse the page store, transfer and eviction rules, and versioned GPU map once its attention layers provide compatible KV layouts, causal positions, and checkpoint behavior. The query probes used for Qwen3.8-27B are specific to its architecture.
+
+Qwen3.8-Flash-Next combines Gated DeltaNet with **Qwen Sparse Attention (QSA)**. Its native indexer already ranks blocks for each sparse attention layer. A Flash Next integration can use those block choices to identify the required host-backed pages, promote the missing pages, and translate the selected token positions into GPU slots for the existing sparse gather. ACO can fetch several nearby rows in one transfer while the model’s sparse mask still controls which rows participate in attention. [Qwen3.8-Flash-Next model card](https://huggingface.co/Qwen/Qwen3.8-Flash-Next)
+
+That division gives other sparse models the same extension point. Each model supplies its own selection and attention operation. ACO supplies residency and transfers. Native sparse selection can change from one query token or layer to the next. The integration needs to batch and reuse page fetches while honoring those choices at their native cadence. Flash Next’s auxiliary index, causal positions, and any draft or recurrent state must stay consistent as physical slots change and a sequence rewinds. The first correctness check is whether a cold-page recall agrees with the same sparse attention running fully resident, including after speculative rejection. The existing Qwen3.8-27B benchmarks cover the dense-attention path.
+
 ## Open code
 
-ACO makes a larger working history practical on a 16GB desktop GPU while keeping code generation close to GPU speed. I am continuing the work toward larger contexts, including the 1M context goal.
+ACO makes a larger working history practical on a 16GB desktop GPU while keeping code generation close to GPU speed.
 
 The branch, setup guide, and benchmark material are available publicly. [ACO source](https://github.com/vanwho/buun-llama-cpp/tree/plan/attention-aware-kv-paging) · [Setup guide](../../../../docs/aco.md).
 

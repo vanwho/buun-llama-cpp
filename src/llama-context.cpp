@@ -209,11 +209,13 @@ static bool llama_context_native_mtp_rows(
     return k_row_bytes != 0 && v_row_bytes != 0;
 }
 
-// Reserve the compact all-history catalogue independently from the bounded H
-// target slab. This is the R1 min/max layout: two fp16 vectors for every
-// full-attention layer/page, followed by aligned validity, generation and
-// native-position metadata. The calculation intentionally uses model geometry
-// instead of a model-family byte-per-token constant.
+// Reserve selector graph storage once, using the tensors in
+// build_kv_page_select: three F16 vectors (min, max, mean), nine
+// I64 metadata fields and one I32 membership index per logical page. The
+// full query graph can contain input tensors for every attention layer.
+// The summary op produces a same-sized temporary that the graph allocator
+// can reuse after its selector consumes it. Host-side sealed summaries
+// do not allocate a separate device table.
 static uint64_t llama_context_catalogue_reserve_bytes(
         const llama_model & model,
         const llama_kv_pager_geometry & geometry,
@@ -233,6 +235,11 @@ static uint64_t llama_context_catalogue_reserve_bytes(
     };
     const uint64_t pages = (geometry.context_tokens - 1) / geometry.page_tokens + 1;
     uint64_t total = 0;
+    uint64_t summary_scratch = 0;
+    const auto reserve_tensor = [&](uint64_t bytes, uint64_t & reserve) {
+        if (bytes > UINT64_MAX - (alignment - 1)) return false;
+        return add(reserve, (bytes + alignment - 1) / alignment * alignment, reserve);
+    };
     for (const uint32_t layer_id : geometry.model_layer_ids) {
         const uint32_t heads = model.hparams.n_head_kv(layer_id);
         const uint32_t dim = model.hparams.n_embd_head_k(layer_id);
@@ -241,21 +248,20 @@ static uint64_t llama_context_catalogue_reserve_bytes(
                 GGML_TYPE_F16, uint64_t(heads) * dim));
         uint64_t payload = 0;
         uint64_t metadata = 0;
-        uint64_t layer = 0;
+        uint64_t membership = 0;
         if (row == 0 || row > UINT64_MAX / 3 ||
-            pages > UINT64_MAX / (row * 3) ||
             !multiply(pages, row * 3, payload) ||
-            pages > UINT64_MAX / (sizeof(uint8_t) + sizeof(uint32_t) +
-                                   2 * sizeof(llama_pos)) ||
-            !multiply(pages, sizeof(uint8_t) + sizeof(uint32_t) +
-                                   2 * sizeof(llama_pos), metadata) ||
-            !add(payload, metadata, layer) ||
-            !add(total, layer, total)) {
+            !multiply(pages, 9 * sizeof(int64_t), metadata) ||
+            !multiply(pages, sizeof(int32_t), membership) ||
+            !reserve_tensor(payload, total) ||
+            !reserve_tensor(metadata, total) ||
+            !reserve_tensor(membership, total) ||
+            !reserve_tensor(4 * sizeof(int64_t), total)) {
             return UINT64_MAX;
         }
+        summary_scratch = std::max(summary_scratch, payload);
     }
-    if (total > UINT64_MAX - (alignment - 1)) return UINT64_MAX;
-    return (total + alignment - 1) / alignment * alignment;
+    return reserve_tensor(summary_scratch, total) ? total : UINT64_MAX;
 }
 
 static uint64_t llama_context_packed_dequant_page_bytes(
@@ -317,6 +323,27 @@ static void llama_context_fill_pager_memory_admission(
     resources.admission.attention_page_limit = config.attention_tokens == 0
         ? 0 : (uint64_t(config.attention_tokens) + geometry.page_tokens - 1) /
                 geometry.page_tokens;
+}
+
+static void llama_context_log_pager_admission_refusal(
+        const char * stage, const llama_cache_budget_admission_result & decision) {
+    LLAMA_LOG_ERROR(
+            "KV pager admission refused: {stage=%s requested_context_tokens=%" PRIu64
+            " resolved_context_tokens=%" PRIu64 " accepted_target_tokens=%" PRIu64
+            " refusal=%s non_target_charge_bytes=%" PRIu64 " usable_device_bytes=%" PRIu64
+            " requested_hot_pages=%" PRIu64 " budget_fit_hot_pages=%" PRIu64 " requested_hot_bytes=%" PRIu64
+            " requested_total_bytes=%" PRIu64 " weights_bytes=%" PRIu64
+            " fixed_context_bytes=%" PRIu64 " recurrent_state_bytes=%" PRIu64
+            " mtp_bytes=%" PRIu64 " mtp_compute_bytes=%" PRIu64 " graph_bytes=%" PRIu64
+            " catalogue_bytes=%" PRIu64 " external_bytes=%" PRIu64 " headroom_bytes=%" PRIu64 "}\n",
+            stage, decision.requested_context_tokens, decision.resolved_context_tokens,
+            decision.accepted_target_tokens, llama_cache_budget_admission_refusal_name(decision.refusal),
+            decision.charged_bytes, decision.usable_device_bytes,
+            decision.requested_hot_pages, decision.admitted_pages, decision.requested_hot_bytes,
+            decision.requested_total_bytes, decision.weights_bytes,
+            decision.fixed_context_bytes, decision.recurrent_state_bytes,
+            decision.mtp_bytes, decision.mtp_compute_bytes, decision.graph_bytes,
+            decision.catalogue_bytes, decision.external_bytes, decision.headroom_bytes);
 }
 
 // The recurrent child is constructed after the pager plan, so derive its
@@ -1634,19 +1661,15 @@ void llama_context::plan_kv_pager() {
     }
     resources.host_capture_limits.max_units =
             uint32_t(geometry.unit_descriptors.size());
-    const uint64_t logical_pages = (geometry.context_tokens - 1) /
-        geometry.page_tokens + 1;
-    resources.admission.routing_bytes =
-        llama_kv_routing_summary_device_layout::make(
-            logical_pages, geometry.attention_layers, geometry.kv_heads,
-            geometry.key_length, geometry.page_tokens,
-            resources.routing_summary.subblock_tokens, sizeof(uint16_t)).bytes;
     llama_context_fill_pager_memory_admission(
             model, kv_pager, geometry, alignment, resources);
 
     llama_kv_pager_status status;
     if (!llama_kv_pager_plan(kv_pager, geometry, resources,
             kv_pager_plan_, status)) {
+        if (status == llama_kv_pager_status::admission) {
+            llama_context_log_pager_admission_refusal("preallocation", kv_pager_plan_.admission);
+        }
         throw std::runtime_error(format(
                 "KV pager preallocation refused: %s",
                 llama_kv_pager_status_name(status)));
@@ -1830,6 +1853,9 @@ void llama_context::init_kv_pager() {
     if (attention_cache->pager_storage_tensor() != nullptr) {
         resources.external_storage_tensor = attention_cache->pager_storage_tensor();
         resources.external_storage_buffer = attention_cache->pager_storage_buffer();
+        // The cache views already use this page count in their layer strides.
+        // Reconciliation may validate the slab, but cannot shrink it in place.
+        resources.admission.allocated_target_pages = resources.physical_page_cap;
         const uint64_t slab_bytes = uint64_t(ggml_nbytes(
                 resources.external_storage_tensor));
         resources.admission.fixed_bytes = slab_bytes > resources.admission.fixed_bytes
@@ -1937,12 +1963,6 @@ void llama_context::init_kv_pager() {
     }
     resources.host_capture_limits.max_units =
             uint32_t(geometry.unit_descriptors.size());
-    const uint64_t logical_pages = (geometry.context_tokens - 1) / geometry.page_tokens + 1;
-    resources.admission.routing_bytes =
-        llama_kv_routing_summary_device_layout::make(
-            logical_pages, geometry.attention_layers, geometry.kv_heads,
-            geometry.key_length, geometry.page_tokens,
-            resources.routing_summary.subblock_tokens, sizeof(uint16_t)).bytes;
     llama_context_fill_pager_memory_admission(
             model, kv_pager, geometry, allocation_granularity, resources);
 
@@ -1970,17 +1990,11 @@ void llama_context::init_kv_pager() {
         probe.logical_page_count = (geometry.context_tokens - 1) / geometry.page_tokens + 1;
         probe.target_page_bytes = geometry.page_bytes;
         probe.user_page_cap = kv_pager.hot_pages.automatic ? 0 : kv_pager.hot_pages.value;
+        probe.physical_page_cap = resources.physical_page_cap;
         probe.allocation_granularity = resources.allocator_granularity;
         const auto decision = llama_cache_budget_admit(probe);
         if (!decision.accepted) {
-            LLAMA_LOG_ERROR(
-                    "KV pager admission refused: {requested_context_tokens=%" PRIu64
-                    " resolved_context_tokens=%" PRIu64 " accepted_target_tokens=%" PRIu64
-                    " refusal=%s charged_bytes=%" PRIu64 " usable_device_bytes=%" PRIu64 "}\n",
-                    decision.requested_context_tokens, decision.resolved_context_tokens,
-                    decision.accepted_target_tokens,
-                    llama_cache_budget_admission_refusal_name(decision.refusal),
-                    decision.charged_bytes, decision.usable_device_bytes);
+            llama_context_log_pager_admission_refusal("reconciliation", decision);
         }
     }
     llama_kv_pager_status status = llama_kv_pager_status::invalid_geometry;
@@ -2014,6 +2028,8 @@ void llama_context::init_kv_pager() {
             " target_bytes=%" PRIu64 " mtp_rows=%" PRIu64 " mtp_bytes=%" PRIu64
             " requested_context_tokens=%" PRIu64 " resolved_context_tokens=%" PRIu64
             " accepted_target_tokens=%" PRIu64 " admission_accepted=%d"
+            " requested_hot_pages=%" PRIu64 " requested_hot_bytes=%" PRIu64
+            " requested_total_bytes=%" PRIu64
             " ledger_usable_bytes=%" PRIu64 " ledger_charged_bytes=%" PRIu64
             " ledger_reserved_bytes=%" PRIu64 " ledger_headroom_bytes=%" PRIu64
             " ledger_weights_bytes=%" PRIu64 " ledger_fixed_context_bytes=%" PRIu64
@@ -2031,6 +2047,8 @@ void llama_context::init_kv_pager() {
             resources.admission.mtp_tokens, admission.mtp_bytes,
             admission.requested_context_tokens, admission.resolved_context_tokens,
             admission.accepted_target_tokens, admission.accepted ? 1 : 0,
+            admission.requested_hot_pages, admission.requested_hot_bytes,
+            admission.requested_total_bytes,
             admission.usable_device_bytes, admission.charged_bytes,
             admission.reserved_bytes, admission.headroom_bytes,
             admission.weights_bytes, admission.fixed_context_bytes,

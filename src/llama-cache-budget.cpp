@@ -368,32 +368,14 @@ llama_cache_budget_admission_result llama_cache_budget_admit(
     if (input.backend_safe_limit_bytes != 0) {
         out.usable_device_bytes = std::min(out.usable_device_bytes, input.backend_safe_limit_bytes);
     }
-    if (out.charged_bytes > out.usable_device_bytes) {
-        out.refusal = llama_cache_budget_admission_refusal::insufficient_capacity;
-        return out;
-    }
-    out.remaining_bytes = out.usable_device_bytes - out.charged_bytes;
-    if (input.target_page_bytes > std::numeric_limits<uint64_t>::max() - (input.allocation_granularity - 1) ||
-        !rounded(input.target_page_bytes, out.page_charge_bytes)) {
+    if (!rounded(input.target_page_bytes, out.page_charge_bytes)) {
         out.refusal = llama_cache_budget_admission_refusal::overflow;
         return out;
-    }
-    uint64_t admitted = out.remaining_bytes / out.page_charge_bytes;
-    if (input.logical_page_count != 0) {
-        admitted = std::min(admitted, input.logical_page_count);
-    }
-    if (input.user_page_cap != 0) {
-        admitted = std::min(admitted, input.user_page_cap);
-    }
-    if (input.diagnostic_max_pages != 0) {
-        admitted = std::min(admitted, input.diagnostic_max_pages);
     }
 
     // A packed owner is a persistent cross-layer K/V destination. It is
     // intentionally solved together with H: auto A follows candidate H, while
     // an explicit A is never silently reduced.
-    // This fixed-point step keeps the full-L target slab and the compact
-    // selected workspace in one admission ledger.
     const uint64_t packed_per_page = input.packed_workspace_page_bytes;
     const uint64_t owner_count = input.packed_workspace_owner_count;
     const uint64_t dequant_per_page = input.packed_dequant_page_bytes;
@@ -402,17 +384,45 @@ llama_cache_budget_admission_result llama_cache_budget_admit(
         out.refusal = llama_cache_budget_admission_refusal::invalid_geometry;
         return out;
     }
-    if (packed_per_page != 0) {
-        uint64_t owner_page_charge = 0;
-        uint64_t dequant_page_charge = 0;
-        uint64_t packed_page_charge = 0;
-        if (!multiply(packed_per_page, owner_count, owner_page_charge) ||
-            !rounded(owner_page_charge, owner_page_charge) ||
-            !rounded(dequant_per_page, dequant_page_charge) ||
-            !add(owner_page_charge, dequant_page_charge, packed_page_charge)) {
+    uint64_t owner_page_charge = 0;
+    uint64_t dequant_page_charge = 0;
+    uint64_t packed_page_charge = 0;
+    if (packed_per_page != 0 &&
+            (!multiply(packed_per_page, owner_count, owner_page_charge) ||
+             !rounded(owner_page_charge, owner_page_charge) ||
+             !rounded(dequant_per_page, dequant_page_charge) ||
+             !add(owner_page_charge, dequant_page_charge, packed_page_charge))) {
+        out.refusal = llama_cache_budget_admission_refusal::overflow;
+        return out;
+    }
+    // Measure the requested geometry before checking available capacity, so
+    // a fixed-cost refusal still explains the cost of changing explicit H.
+    if (input.user_page_cap != 0) {
+        out.requested_hot_pages = std::min(input.user_page_cap, input.logical_page_count);
+        const uint64_t requested_attention_pages = input.attention_page_limit != 0
+            ? input.attention_page_limit : out.requested_hot_pages;
+        uint64_t requested_packed_bytes = 0;
+        if (!multiply(out.requested_hot_pages, out.page_charge_bytes, out.requested_hot_bytes) ||
+            !multiply(requested_attention_pages, packed_page_charge, requested_packed_bytes) ||
+            !add(out.charged_bytes, out.requested_hot_bytes, out.requested_total_bytes) ||
+            !add(out.requested_total_bytes, requested_packed_bytes, out.requested_total_bytes)) {
             out.refusal = llama_cache_budget_admission_refusal::overflow;
             return out;
         }
+    }
+    if (out.charged_bytes > out.usable_device_bytes) {
+        out.refusal = llama_cache_budget_admission_refusal::insufficient_capacity;
+        return out;
+    }
+    out.remaining_bytes = out.usable_device_bytes - out.charged_bytes;
+    uint64_t admitted = std::min(out.remaining_bytes / out.page_charge_bytes, input.logical_page_count);
+    if (input.user_page_cap != 0) {
+        admitted = std::min(admitted, input.user_page_cap);
+    }
+    if (input.physical_page_cap != 0) {
+        admitted = std::min(admitted, input.physical_page_cap);
+    }
+    if (packed_per_page != 0) {
         const uint64_t max_admitted = admitted;
         const uint64_t flexible_bytes = out.usable_device_bytes - out.charged_bytes;
         uint64_t a_pages = input.attention_page_limit;
@@ -489,17 +499,15 @@ llama_cache_budget_admission_result llama_cache_budget_admit(
         return out;
     }
     out.unused_bytes = out.remaining_bytes - admitted_bytes;
-    out.accepted_target_tokens = out.capacity_tokens;
-    out.accepted = admitted != 0;
     const uint64_t required_resident_pages = input.minimum_resident_pages > UINT64_MAX -
             input.transfer_destination_pages ? UINT64_MAX :
             input.minimum_resident_pages + input.transfer_destination_pages;
-    if (out.accepted && admitted < required_resident_pages) {
-        out.accepted = false;
-        out.refusal = llama_cache_budget_admission_refusal::insufficient_capacity;
-    }
+    out.accepted = admitted != 0 &&
+        admitted >= std::max(required_resident_pages, input.allocated_target_pages);
     if (!out.accepted) {
         out.refusal = llama_cache_budget_admission_refusal::insufficient_capacity;
+    } else {
+        out.accepted_target_tokens = out.capacity_tokens;
     }
     return out;
 }
