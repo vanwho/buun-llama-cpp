@@ -1,0 +1,1376 @@
+{
+  "previous_run": "/srv/ai/paged-kv/results/aco-q3-yarn1m-20261130/accounting-iq3s-yarn1m-cpu-points-20261201-retry1",
+  "clean_rerun": "/srv/ai/paged-kv/results/aco-q3-yarn1m-20261130/accounting-iq3s-yarn1m-cpu-points-clean-rerun-20261201",
+  "model": "Qwen3.8-27B-UD-IQ3_S.gguf",
+  "model_sha256": "d847e2c1e4aa276e4b7b8e9ad7628050e61e165d49ab995407bc36677a6f3864",
+  "binary": "/srv/ai/paged-kv/builds/aco-yarn-vram-accounting/bin/llama-server",
+  "config": {
+    "logical_context": 1048576,
+    "yarn_scale": 4,
+    "orig_ctx": 262144,
+    "hot_pages": 256,
+    "hot_tokens": 65536,
+    "kv": "turbo4",
+    "mtp": "gpu turbo4 n-max3",
+    "batch": 1024,
+    "ubatch": 256,
+    "reasoning": "off"
+  },
+  "targets_reached": [
+    12288,
+    28672,
+    61440,
+    126976
+  ],
+  "checkpoint_occupancies": [
+    {
+      "target": 12288,
+      "authoritative_prompt_tokens_before_suite": 12288,
+      "source_mapped_tokens_appended": 12213,
+      "source_chunks_appended": 0
+    },
+    {
+      "target": 28672,
+      "authoritative_prompt_tokens_before_suite": 28672,
+      "source_mapped_tokens_appended": 27254,
+      "source_chunks_appended": 1
+    },
+    {
+      "target": 61440,
+      "authoritative_prompt_tokens_before_suite": 61440,
+      "source_mapped_tokens_appended": 58649,
+      "source_chunks_appended": 3
+    },
+    {
+      "target": 126976,
+      "authoritative_prompt_tokens_before_suite": 126976,
+      "source_mapped_tokens_appended": 122757,
+      "source_chunks_appended": 7
+    }
+  ],
+  "final_authoritative_prompt_tokens": 128262,
+  "remaining_context_tokens": 920314,
+  "source_fill": {
+    "rows": 11,
+    "source_mapped_tokens_appended": 122757,
+    "byte_ranges_contiguous_nonoverlap": true,
+    "source_cursor_end": 434447
+  },
+  "request_body_audit": {
+    "benchmark_requests": 40,
+    "stored_request_bodies": 51,
+    "checks_passed": true,
+    "distinct_prompt_ids_per_suite": {
+      "12288": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "28672": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "61440": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "126976": [
+        "P1",
+        "P2",
+        "P3"
+      ]
+    }
+  },
+  "per_point": {
+    "12288": {
+      "P1": {
+        "measured_n": 3,
+        "median_decode_tps": 134.29926806898902,
+        "mtp_accepted_total": 354,
+        "mtp_draft_total": 360,
+        "mtp_acceptance_percent": 98.33333333333333,
+        "median_measured_prompt_tps": 444.9857136165628,
+        "median_ttft_s": 0.42867953600034525,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 120,
+            "accepted": 118,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "f2cd596f84cb0ede05334b15f55936191238ac9443113be7f05d5037c5214ed8",
+            "actual_prompt_tokens": 12384,
+            "cached_tokens": 12312
+          },
+          {
+            "rep": 2,
+            "draft_n": 120,
+            "accepted": 118,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "099df6ddbb3c8d16e019daba81f1001c07b441683d01bf9d990a1bc9654f57a4",
+            "actual_prompt_tokens": 12570,
+            "cached_tokens": 12380
+          },
+          {
+            "rep": 3,
+            "draft_n": 120,
+            "accepted": 118,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "0f9a974b90250794889c56bec9a763078a1f6cc44b5c5fc38b50780fe3653cf9",
+            "actual_prompt_tokens": 12756,
+            "cached_tokens": 12566
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      },
+      "P2": {
+        "measured_n": 3,
+        "median_decode_tps": 133.33570374584437,
+        "mtp_accepted_total": 251,
+        "mtp_draft_total": 330,
+        "mtp_acceptance_percent": 76.06060606060606,
+        "median_measured_prompt_tps": 386.02536367993577,
+        "median_ttft_s": 0.4096517889993265,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 150,
+            "accepted": 71,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "49dcc42694da0021f3a12da0bcbb3e210ca0fb1946a025387dd010329f356894",
+            "actual_prompt_tokens": 12939,
+            "cached_tokens": 12752
+          },
+          {
+            "rep": 2,
+            "draft_n": 90,
+            "accepted": 90,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "8db313247c9ee0c190f2a15b76cac6d77b69b7ce27854a3fc7485bb88575c44e",
+            "actual_prompt_tokens": 13084,
+            "cached_tokens": 12935
+          },
+          {
+            "rep": 3,
+            "draft_n": 90,
+            "accepted": 90,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "0b47807bd7b426329d55e6c8fbdd81d046562cac671d5236d27e710468ffd71d",
+            "actual_prompt_tokens": 13229,
+            "cached_tokens": 13080
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      },
+      "P3": {
+        "measured_n": 3,
+        "median_decode_tps": 122.31255600791788,
+        "mtp_accepted_total": 105,
+        "mtp_draft_total": 132,
+        "mtp_acceptance_percent": 79.54545454545455,
+        "median_measured_prompt_tps": 231.5622242870668,
+        "median_ttft_s": 0.35945551799886744,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 54,
+            "accepted": 31,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "6caf316c3aa24732f263b099b8486629e04ad941e6332b1c2212a4506765b9e4",
+            "actual_prompt_tokens": 13375,
+            "cached_tokens": 13225
+          },
+          {
+            "rep": 2,
+            "draft_n": 39,
+            "accepted": 37,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "de9241e17af662a79f00a95e086559aa764ace0cd403d3ba034d8ca39779bd65",
+            "actual_prompt_tokens": 13450,
+            "cached_tokens": 13371
+          },
+          {
+            "rep": 3,
+            "draft_n": 39,
+            "accepted": 37,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "8e3544b8f7bae0a454e46733933696b7ec511d6120693668407f8b03369b8cd4",
+            "actual_prompt_tokens": 13525,
+            "cached_tokens": 13446
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      }
+    },
+    "28672": {
+      "P1": {
+        "measured_n": 3,
+        "median_decode_tps": 125.25109673982494,
+        "mtp_accepted_total": 354,
+        "mtp_draft_total": 360,
+        "mtp_acceptance_percent": 98.33333333333333,
+        "median_measured_prompt_tps": 365.8102215077157,
+        "median_ttft_s": 0.5406776649997482,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 120,
+            "accepted": 118,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "4ed87663d408a713e33652d1fb236253fe2b1a6b57ed5b00788fae1529dfe1c7",
+            "actual_prompt_tokens": 28768,
+            "cached_tokens": 28696
+          },
+          {
+            "rep": 2,
+            "draft_n": 120,
+            "accepted": 118,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "d1865738551a06066fbffff082fdedaf5669a06a4886cbbe2da6a6f0dee0274f",
+            "actual_prompt_tokens": 28954,
+            "cached_tokens": 28764
+          },
+          {
+            "rep": 3,
+            "draft_n": 120,
+            "accepted": 118,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "3d4dbb1d8ecc47d645bff676e153caa84bc0c12035738905da534c92e97a63e3",
+            "actual_prompt_tokens": 29140,
+            "cached_tokens": 28950
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      },
+      "P2": {
+        "measured_n": 3,
+        "median_decode_tps": 126.15974978316292,
+        "mtp_accepted_total": 270,
+        "mtp_draft_total": 270,
+        "mtp_acceptance_percent": 100.0,
+        "median_measured_prompt_tps": 312.9239699761002,
+        "median_ttft_s": 0.5177616080000007,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 90,
+            "accepted": 90,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "179282517c8178b4becffc32e1a054375d2f3110d23fe24d58fab97555ea7eaf",
+            "actual_prompt_tokens": 29323,
+            "cached_tokens": 29136
+          },
+          {
+            "rep": 2,
+            "draft_n": 90,
+            "accepted": 90,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "f35729ebd05ec70fd4ad9831a9012e0219d9677ed8c7097c68fedb81667dbbc7",
+            "actual_prompt_tokens": 29468,
+            "cached_tokens": 29319
+          },
+          {
+            "rep": 3,
+            "draft_n": 90,
+            "accepted": 90,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "847248922bbcf705f49dea52bfe91a305ea3138347ca675c848d85307e83e698",
+            "actual_prompt_tokens": 29613,
+            "cached_tokens": 29464
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      },
+      "P3": {
+        "measured_n": 3,
+        "median_decode_tps": 119.23504634349915,
+        "mtp_accepted_total": 111,
+        "mtp_draft_total": 117,
+        "mtp_acceptance_percent": 94.87179487179488,
+        "median_measured_prompt_tps": 197.76500510684315,
+        "median_ttft_s": 0.4457008049994329,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 39,
+            "accepted": 37,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "e1adde99b11074634859a7c45d0d04fd845e445ba60bb917ffbfaa36298cb49b",
+            "actual_prompt_tokens": 29759,
+            "cached_tokens": 29609
+          },
+          {
+            "rep": 2,
+            "draft_n": 39,
+            "accepted": 37,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "9b4eb438069211c6db96fb7824567fabe4542ae9c0e10bbff35a394ec53d5ed3",
+            "actual_prompt_tokens": 29834,
+            "cached_tokens": 29755
+          },
+          {
+            "rep": 3,
+            "draft_n": 39,
+            "accepted": 37,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "2cb91ba5e88e0ea97581c195cad41f850b2955c95930b3493f928c0749e3e390",
+            "actual_prompt_tokens": 29909,
+            "cached_tokens": 29830
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      }
+    },
+    "61440": {
+      "P1": {
+        "measured_n": 3,
+        "median_decode_tps": 110.07430712403702,
+        "mtp_accepted_total": 355,
+        "mtp_draft_total": 360,
+        "mtp_acceptance_percent": 98.61111111111111,
+        "median_measured_prompt_tps": 270.15383127897934,
+        "median_ttft_s": 0.759055171,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 120,
+            "accepted": 118,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "cd3c45a2c1ddad6926b47f4935f4f3ac115487d6a7cc19219e36ec80027f2957",
+            "actual_prompt_tokens": 61536,
+            "cached_tokens": 61464
+          },
+          {
+            "rep": 2,
+            "draft_n": 120,
+            "accepted": 119,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "b9f83328c303dc86de3e5c790b0431f511cb78d57d5760d5aa51e779eb6b6fa8",
+            "actual_prompt_tokens": 61722,
+            "cached_tokens": 61532
+          },
+          {
+            "rep": 3,
+            "draft_n": 120,
+            "accepted": 118,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "59dceeb4ad42d4ab4362540b98bb44555218760fd3ac9ee475528206fb3bae37",
+            "actual_prompt_tokens": 61908,
+            "cached_tokens": 61718
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      },
+      "P2": {
+        "measured_n": 3,
+        "median_decode_tps": 110.76824237568341,
+        "mtp_accepted_total": 270,
+        "mtp_draft_total": 270,
+        "mtp_acceptance_percent": 100.0,
+        "median_measured_prompt_tps": 232.74413141139792,
+        "median_ttft_s": 0.7061909359999845,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 90,
+            "accepted": 90,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "70714f589e5c18aaeca9e1bd288a58a259b43fc64c9aa6a9376877cf76f9c9d4",
+            "actual_prompt_tokens": 62091,
+            "cached_tokens": 61904
+          },
+          {
+            "rep": 2,
+            "draft_n": 90,
+            "accepted": 90,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "5887e2caadbf2c794fe5e88d9b6b4dce49605845a5b88258531ce1435c604766",
+            "actual_prompt_tokens": 62236,
+            "cached_tokens": 62087
+          },
+          {
+            "rep": 3,
+            "draft_n": 90,
+            "accepted": 90,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "915870d088f1dd5df6cb0df621c587a7dc80805ba180904aa0bb6a1527178f35",
+            "actual_prompt_tokens": 62381,
+            "cached_tokens": 62232
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      },
+      "P3": {
+        "measured_n": 3,
+        "median_decode_tps": 104.55965448368869,
+        "mtp_accepted_total": 111,
+        "mtp_draft_total": 117,
+        "mtp_acceptance_percent": 94.87179487179488,
+        "median_measured_prompt_tps": 152.8217865834078,
+        "median_ttft_s": 0.5887296170003538,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 39,
+            "accepted": 37,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "60ee55abd06ec9f5408638cf45e09cc1058c5d708105656f51cb6f044493ebea",
+            "actual_prompt_tokens": 62527,
+            "cached_tokens": 62377
+          },
+          {
+            "rep": 2,
+            "draft_n": 39,
+            "accepted": 37,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "1c6dc365df28a8bb324c2d56aee4c8c467032c0454fabe651883b1f63aecc476",
+            "actual_prompt_tokens": 62602,
+            "cached_tokens": 62523
+          },
+          {
+            "rep": 3,
+            "draft_n": 39,
+            "accepted": 37,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "4c9dacbd4d3f604738f3689307dc1d76c606d951277385aa75bd4a4975853a7e",
+            "actual_prompt_tokens": 62677,
+            "cached_tokens": 62598
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      }
+    },
+    "126976": {
+      "P1": {
+        "measured_n": 3,
+        "median_decode_tps": 112.9381356344121,
+        "mtp_accepted_total": 356,
+        "mtp_draft_total": 360,
+        "mtp_acceptance_percent": 98.88888888888889,
+        "median_measured_prompt_tps": 85.979792711277,
+        "median_ttft_s": 2.5685080090006522,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 120,
+            "accepted": 119,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "0ab8365d44dc7c5492c075bf4b691ab8bf1a46f28cad02f80bb4f1eebf094c0c",
+            "actual_prompt_tokens": 127072,
+            "cached_tokens": 127000
+          },
+          {
+            "rep": 2,
+            "draft_n": 120,
+            "accepted": 118,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "d41886e39b1b74aa88ef76b10befb6ad9bae8487ced80ed5666cbf63f8c91cad",
+            "actual_prompt_tokens": 127258,
+            "cached_tokens": 127068
+          },
+          {
+            "rep": 3,
+            "draft_n": 120,
+            "accepted": 119,
+            "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69",
+            "request_sha256": "70e758725e0c13c182655bfd4bc30d95d7730d1158777cc7bd7f78e387f32177",
+            "actual_prompt_tokens": 127444,
+            "cached_tokens": 127254
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      },
+      "P2": {
+        "measured_n": 3,
+        "median_decode_tps": 113.09072231986768,
+        "mtp_accepted_total": 270,
+        "mtp_draft_total": 270,
+        "mtp_acceptance_percent": 100.0,
+        "median_measured_prompt_tps": 69.76428444611544,
+        "median_ttft_s": 2.5564852930001507,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 90,
+            "accepted": 90,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "dd75bca5b0e11edabc1bb14d78b061714887398f3712d504a122e033145a9056",
+            "actual_prompt_tokens": 127627,
+            "cached_tokens": 127440
+          },
+          {
+            "rep": 2,
+            "draft_n": 90,
+            "accepted": 90,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "60172d8117983445fc5df038927cb32581b4f8ed0ed2bc0b3c7d88df692cd44f",
+            "actual_prompt_tokens": 127772,
+            "cached_tokens": 127623
+          },
+          {
+            "rep": 3,
+            "draft_n": 90,
+            "accepted": 90,
+            "content_sha256": "933cd52f7b58253b2f775443bbaddffc4c7276bc90e907022abdab5c10e03a37",
+            "request_sha256": "2303a51c194053c36b66ef60c69294174a09dac2ca5a39f2de063e248e2d3146",
+            "actual_prompt_tokens": 127917,
+            "cached_tokens": 127768
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      },
+      "P3": {
+        "measured_n": 3,
+        "median_decode_tps": 101.82199022508894,
+        "mtp_accepted_total": 108,
+        "mtp_draft_total": 120,
+        "mtp_acceptance_percent": 90.0,
+        "median_measured_prompt_tps": 41.496393836345845,
+        "median_ttft_s": 2.5082366130009177,
+        "requests": [
+          {
+            "rep": 1,
+            "draft_n": 42,
+            "accepted": 35,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "fb2a185828f188482dea300718f73a111199a25402dd559ba310941ad351bd67",
+            "actual_prompt_tokens": 128063,
+            "cached_tokens": 127913
+          },
+          {
+            "rep": 2,
+            "draft_n": 39,
+            "accepted": 36,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "fcf46cada82fd7eca9dbd1ae9baa4f7813dac2a09ba564e19434e94847755b2c",
+            "actual_prompt_tokens": 128138,
+            "cached_tokens": 128059
+          },
+          {
+            "rep": 3,
+            "draft_n": 39,
+            "accepted": 37,
+            "content_sha256": "29197631eaa40530f83eacfa7415dce4fc39f0faf3b27df9d03229fd9cf51618",
+            "request_sha256": "e8223259555750948e52b94255d618bdd5b21ff5bdda0de095b98cd6965b84cc",
+            "actual_prompt_tokens": 128213,
+            "cached_tokens": 128134
+          }
+        ],
+        "unique_generated_content_hashes": 1
+      }
+    }
+  },
+  "p1_prior_vs_rerun": {
+    "12288": {
+      "prior": [
+        {
+          "rep": 1,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 2,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 3,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        }
+      ],
+      "clean_rerun": [
+        {
+          "rep": 1,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 2,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 3,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        }
+      ]
+    },
+    "28672": {
+      "prior": [
+        {
+          "rep": 1,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 2,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 3,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        }
+      ],
+      "clean_rerun": [
+        {
+          "rep": 1,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 2,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 3,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        }
+      ]
+    },
+    "61440": {
+      "prior": [
+        {
+          "rep": 1,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 2,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 3,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        }
+      ],
+      "clean_rerun": [
+        {
+          "rep": 1,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 2,
+          "draft_n": 120,
+          "accepted": 119,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 3,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        }
+      ]
+    },
+    "126976": {
+      "prior": [
+        {
+          "rep": 1,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 2,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 3,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        }
+      ],
+      "clean_rerun": [
+        {
+          "rep": 1,
+          "draft_n": 120,
+          "accepted": 119,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 2,
+          "draft_n": 120,
+          "accepted": 118,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        },
+        {
+          "rep": 3,
+          "draft_n": 120,
+          "accepted": 119,
+          "content_sha256": "ed500384d8efba9955e76681680b39dbec618c3ae4da5379ab5fd37c0ba45c69"
+        }
+      ]
+    }
+  },
+  "per_request_body_audit": [
+    {
+      "target": 12288,
+      "phase": "warmup",
+      "prompt_id": "P1",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 1,
+      "expected_source_message_count": 1,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 12288,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 1,
+      "expected_source_message_count": 1,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 12288,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 1,
+      "expected_source_message_count": 1,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 12288,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 1,
+      "expected_source_message_count": 1,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 12288,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 1,
+      "expected_source_message_count": 1,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 12288,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 1,
+      "expected_source_message_count": 1,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 12288,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 1,
+      "expected_source_message_count": 1,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 12288,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 1,
+      "expected_source_message_count": 1,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 12288,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 1,
+      "expected_source_message_count": 1,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 12288,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 1,
+      "expected_source_message_count": 1,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 28672,
+      "phase": "warmup",
+      "prompt_id": "P1",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 3,
+      "expected_source_message_count": 3,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 28672,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 3,
+      "expected_source_message_count": 3,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 28672,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 3,
+      "expected_source_message_count": 3,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 28672,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 3,
+      "expected_source_message_count": 3,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 28672,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 3,
+      "expected_source_message_count": 3,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 28672,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 3,
+      "expected_source_message_count": 3,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 28672,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 3,
+      "expected_source_message_count": 3,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 28672,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 3,
+      "expected_source_message_count": 3,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 28672,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 3,
+      "expected_source_message_count": 3,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 28672,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 3,
+      "expected_source_message_count": 3,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 61440,
+      "phase": "warmup",
+      "prompt_id": "P1",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 6,
+      "expected_source_message_count": 6,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 61440,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 6,
+      "expected_source_message_count": 6,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 61440,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 6,
+      "expected_source_message_count": 6,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 61440,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 6,
+      "expected_source_message_count": 6,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 61440,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 6,
+      "expected_source_message_count": 6,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 61440,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 6,
+      "expected_source_message_count": 6,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 61440,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 6,
+      "expected_source_message_count": 6,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 61440,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 6,
+      "expected_source_message_count": 6,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 61440,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 6,
+      "expected_source_message_count": 6,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 61440,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 6,
+      "expected_source_message_count": 6,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 126976,
+      "phase": "warmup",
+      "prompt_id": "P1",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 11,
+      "expected_source_message_count": 11,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 126976,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 11,
+      "expected_source_message_count": 11,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 126976,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 11,
+      "expected_source_message_count": 11,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 126976,
+      "phase": "measured",
+      "prompt_id": "P1",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 11,
+      "expected_source_message_count": 11,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 126976,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 11,
+      "expected_source_message_count": 11,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 126976,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 11,
+      "expected_source_message_count": 11,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 126976,
+      "phase": "measured",
+      "prompt_id": "P2",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 11,
+      "expected_source_message_count": 11,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 126976,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 1,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 11,
+      "expected_source_message_count": 11,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 126976,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 2,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 11,
+      "expected_source_message_count": 11,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    },
+    {
+      "target": 126976,
+      "phase": "measured",
+      "prompt_id": "P3",
+      "rep": 3,
+      "prompt_correct": true,
+      "model_correct": true,
+      "off_correct": true,
+      "sampling_correct": true,
+      "request_body_sha256_matches": true,
+      "content_sha256_matches": true,
+      "filled_source_message_count": 11,
+      "expected_source_message_count": 11,
+      "prompt_preflight_matches_actual": true,
+      "cache_prefix_reused": true
+    }
+  ]
+}
