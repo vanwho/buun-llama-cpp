@@ -46,7 +46,7 @@ A fresh launch used the original IQ3_S weights and server binary. It ingested th
 
 The graph plots the fastest reply, **95.88 tok/s**, which accepted 59 of 60 draft tokens. Across the three replies the median was **62.41 tok/s** and pooled acceptance was **166/342 (48.5%)**. The first run peaked at **91.45 tok/s**, with a median of **53.05 tok/s** and **164/375 (43.7%)** pooled acceptance. [Repeat measurements and run identity](p2-256k-retest.json) · [Original measurements](full-curve-summary.json)
 
-The speed difference tracked how many draft tokens the target accepted at each verification step. On the first reply of the repeat, 30 verification steps accepted no draft tokens. On the third reply, 19 of 20 steps accepted all three proposals. Replies two and three produced identical text within each run, but by the third question the model had also seen the second answer. All six replies finished normally on the same attention routes, with similar fault and eviction counts. This points to changing draft agreement across the conversation. The trace does not identify which input token changed a proposal.
+On the first reply of the repeat, 30 verification steps accepted no draft tokens. On the third, 19 of 20 steps accepted all three. Replies two and three produced identical final text in each run, even though their draft acceptance differed. All six replies completed on the same attention routes with similar paging counts. The counters explain the speed difference. Why draft agreement varied this much for the file-I/O question at this checkpoint remains unresolved.
 
 ## Fresh-content prefill
 
@@ -92,7 +92,7 @@ python3 .wiretail/execution/benchmarks/server/build-repo-prefill-map.py --source
 sha256sum aco-payload/corpus.utf8
 ```
 
-The expected SHA-256 of the 3,837,837-byte corpus is `643fb77c177cdfbfcb316bb870b4a2c1566470a4abaa53416dc042b8d52e1018`. The client checks each chunk’s digest before sending requests. Start the server with the article’s IQ3_S arguments, record its PID in `$RUN/server.pid` and redirect its output to `$RUN/server.log`. Use a fresh server and a new output directory for each series. The client reads those files to verify 256 admitted hot pages, 4× YaRN, GPU draft placement and a single GPU model process. [Article and exact launch settings](../publication/aco-article.md)
+The expected SHA-256 of the 3,837,837-byte corpus is `643fb77c177cdfbfcb316bb870b4a2c1566470a4abaa53416dc042b8d52e1018`. The client checks each chunk’s digest before sending requests. Start the server with the recorded IQ3_S arguments, record its PID in `$RUN/server.pid` and redirect its output to `$RUN/server.log`. Use a fresh server and a new output directory for each series. The client reads those files to verify 256 admitted hot pages, 4× YaRN, GPU draft placement and a single GPU model process. [Exact IQ3_S launch settings](../publication/aco-benchmark-notes.md#million-token-aco-server)
 
 ```bash
 python3 .wiretail/execution/evidence/iq3s-yarn1m-20261201/run-iq3s-curve.py --series p2-256k --endpoint http://127.0.0.1:18080 --model qwen38-aco-iq3s-yarn1m --api-key-file "$API_KEY_FILE" --map "$PWD/aco-payload/map.json" --server-evidence-dir "$RUN" --output "$RUN/curve"
